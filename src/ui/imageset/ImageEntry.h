@@ -6,6 +6,7 @@
 // Represents the image of the imageset, can be drag moved, selected, resized, ...
 
 class QDomElement;
+class QXmlStreamWriter;
 class QListWidgetItem;
 class ImageLabel;
 class ImageOffsetMark;
@@ -23,7 +24,7 @@ public:
     virtual void onScaleChanged(qreal scaleX, qreal scaleY) override;
 
     void loadFromElement(const QDomElement& xml);
-    void saveToElement(QDomElement& xml);
+    void saveToXml(QXmlStreamWriter& xml) const;
 
     void updateDockWidget();
     void updateListItem();
