@@ -53,9 +53,16 @@ private:
 
     void setupContextMenu();
     void openContainingFolderForSelection();
+    void copyNameForSelection();
+    void copyRelativePathForSelection();
+    void copyFullPathForSelection();
 
     Ui::FileSystemBrowser *ui;
     QMenu* contextMenu = nullptr;
+    QAction* actionOpenContainingFolder = nullptr;
+    QAction* actionCopyName = nullptr;
+    QAction* actionCopyRelativePath = nullptr;
+    QAction* actionCopyFullPath = nullptr;
 
     QFileSystemModel model;
     QString directory;
