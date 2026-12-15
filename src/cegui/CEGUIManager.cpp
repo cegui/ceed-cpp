@@ -72,18 +72,7 @@ CEGUIManager::CEGUIManager()
 
 CEGUIManager::~CEGUIManager()
 {
-    if (initialized)
-    {
-        logger->unsubscribeAll();
-        cleanCEGUIResources();
-        if (_isOpenGL3)
-            CEGUI::OpenGL3Renderer::destroySystem();
-        else
-            CEGUI::OpenGLRenderer::destroySystem();
-        delete debugInfo;
-        delete logger;
-        delete glContext;
-    }
+    shutdown();
 
     delete _enumHorizontalAlignment;
     delete _enumVerticalAlignment;
@@ -94,6 +83,28 @@ CEGUIManager::~CEGUIManager()
     delete _enumVerticalFormatting;
     delete _enumHorizontalTextFormatting;
     delete _enumVerticalTextFormatting;
+}
+
+void CEGUIManager::shutdown()
+{
+    if (!initialized) return;
+
+    makeOpenGLContextCurrent();
+    logger->unsubscribeAll();
+    cleanCEGUIResources();
+    if (_isOpenGL3)
+        CEGUI::OpenGL3Renderer::destroySystem();
+    else
+        CEGUI::OpenGLRenderer::destroySystem();
+    doneOpenGLContextCurrent();
+
+    delete debugInfo;
+    debugInfo = nullptr;
+    delete logger;
+    logger = nullptr;
+    delete glContext;
+    glContext = nullptr;
+    initialized = false;
 }
 
 CEGUIProject* CEGUIManager::createProject(const QString& filePath, bool createResourceDirs)

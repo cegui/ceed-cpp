@@ -37,6 +37,8 @@ public:
         return mgr;
     }
 
+    void shutdown();
+
     CEGUIProject* createProject(const QString& filePath, bool createResourceDirs);
     void loadProject(const QString& filePath);
     void unloadProject();
