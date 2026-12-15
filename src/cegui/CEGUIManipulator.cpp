@@ -304,16 +304,31 @@ QRectF CEGUIManipulator::getParentSceneRect() const
     }
 }
 
+static QRectF getAnchorReferenceSceneRect(const CEGUIManipulator& manipulator)
+{
+    QRectF referenceRect = manipulator.getParentSceneRect();
+
+    // Layout containers place their children. Base the sizing guides at the child's position.
+    if (manipulator.isInLayoutContainer())
+    {
+        referenceRect.moveTo(manipulator.scenePos());
+    }
+    else if (const auto* widget = manipulator.getWidget())
+    {
+        // Subtract the unified position from the widget's top-left to recover its alignment origin.
+        const CEGUI::Sizef parentSize(static_cast<float>(referenceRect.width()), static_cast<float>(referenceRect.height()));
+        const auto origin = widget->getUnclippedOuterRect().get().getPosition()
+            - CEGUI::CoordConverter::asAbsolute(widget->getPosition(), parentSize, false);
+        referenceRect.moveTo(static_cast<qreal>(origin.x), static_cast<qreal>(origin.y));
+    }
+
+    return referenceRect;
+}
+
 // Calculates a rect composed of anchor limits (relative parts of the widget area) in a scene coord system
 QRectF CEGUIManipulator::getAnchorsSceneRect() const
 {
-    QRectF parentRect = getParentSceneRect();
-
-    // LC children have only sizing anchors. These anchors are visually based on the widget position
-    // rather than on the parent position. It makes sizing more intuitive.
-    if (isInLayoutContainer())
-        parentRect.moveTo(scenePos());
-
+    const QRectF parentRect = getAnchorReferenceSceneRect(*this);
     const auto& widgetPos = getWidget()->getPosition();
     const auto& widgetSize = getWidget()->getSize();
     return QRectF(parentRect.x() + parentRect.width() * static_cast<qreal>(widgetPos.d_x.d_scale),
@@ -324,12 +339,7 @@ QRectF CEGUIManipulator::getAnchorsSceneRect() const
 
 QPointF CEGUIManipulator::scenePixelToAnchor(QPointF scenePixel) const
 {
-    QRectF parentRect = getParentSceneRect();
-
-    // LC children have only sizing anchors. These anchors are visually based on the widget position
-    // rather than on the parent position. It makes sizing more intuitive.
-    if (isInLayoutContainer())
-        parentRect.moveTo(scenePos());
+    const QRectF parentRect = getAnchorReferenceSceneRect(*this);
 
     return QPointF(qFuzzyIsNull(parentRect.width()) ? 0.0 : (scenePixel.x() - parentRect.x()) / parentRect.width(),
                    qFuzzyIsNull(parentRect.height()) ? 0.0 : (scenePixel.y() - parentRect.y()) / parentRect.height());
@@ -625,7 +635,7 @@ void CEGUIManipulator::updateFromWidget(bool callUpdate, bool updateAncestorLCs)
     // Just in case widget or widget name changed. Also updates a tooltip.
     onWidgetNameChanged();
 
-    auto unclippedOuterRect = _widget->getUnclippedOuterRect().getFresh(true);
+    const auto unclippedOuterRect = _widget->getUnclippedOuterRect().get();
     auto pos = unclippedOuterRect.getPosition();
     auto size = unclippedOuterRect.getSize();
 
