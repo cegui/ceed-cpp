@@ -39,6 +39,7 @@ protected:
     virtual void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
     void drawCEGUIContextInternal();
+    void reportRenderingError(const QString& message);
 
     CEGUI::GUIContext* ceguiContext = nullptr;
     QOpenGLFramebufferObject* _fbo = nullptr;
@@ -49,6 +50,7 @@ protected:
     qreal padding = 30.0;
     float contextWidth = 0.f;
     float contextHeight = 0.f;
+    QString _lastRenderingError;
 };
 
 #endif // CEGUIGRAPHICSSCENE_H

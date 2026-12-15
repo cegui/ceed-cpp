@@ -7,6 +7,9 @@
 #include <CEGUI/System.h>
 #include <CEGUI/GUIContext.h>
 #include <CEGUI/FontManager.h>
+#include <CEGUI/Logger.h>
+#include "src/cegui/CEGUIUtils.h"
+#include "src/ui/MainWindow.h"
 #include <qdatetime.h>
 #include <qgraphicsitem.h>
 #include <qgraphicssceneevent.h>
@@ -102,11 +105,31 @@ void CEGUIGraphicsScene::drawCEGUIContextOffscreen()
     timeOfLastRender = currTime;
 
     // Inject the time passed since the last render all at once
-    CEGUI::System::getSingleton().injectTimePulse(static_cast<float>(lastDelta));
-    ceguiContext->injectTimePulse(static_cast<float>(lastDelta));
+    try
+    {
+        CEGUI::System::getSingleton().injectTimePulse(static_cast<float>(lastDelta));
+        ceguiContext->injectTimePulse(static_cast<float>(lastDelta));
+    }
+    catch (const std::exception& e)
+    {
+        reportRenderingError(e.what());
+    }
 
     drawCEGUIContextInternal();
     CEGUIManager::Instance().doneOpenGLContextCurrent();
+}
+
+// CEGUI may throw from updates and drawing, e.g. lazily parsed text with an unknown [image='...'] tag
+// An exception should never leave a Qt paint event
+void CEGUIGraphicsScene::reportRenderingError(const QString& message)
+{
+    if (message == _lastRenderingError) return;
+    _lastRenderingError = message;
+
+    if (auto logger = CEGUI::Logger::getSingletonPtr())
+        logger->logEvent("CEED rendering error: " + CEGUIUtils::qStringToString(message), CEGUI::LoggingLevel::Error);
+    if (auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow())
+        mainWindow->setStatusMessage("CEGUI error: " + message);
 }
 
 QImage CEGUIGraphicsScene::getCEGUIScreenshot()
@@ -229,7 +252,15 @@ void CEGUIGraphicsScene::drawCEGUIContextInternal()
 
         auto renderer = CEGUI::System::getSingleton().getRenderer();
         renderer->beginRendering();
-        ceguiContext->draw();
+        try
+        {
+            ceguiContext->draw();
+            _lastRenderingError.clear();
+        }
+        catch (const std::exception& e)
+        {
+            reportRenderingError(e.what());
+        }
         renderer->endRendering();
 
         _fbo->release();
