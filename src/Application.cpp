@@ -248,18 +248,22 @@ void Application::checkForUpdates(bool manual, const std::function<void()>& cb)
 
     _mainWindow->setStatusMessage("Checking for updates...");
 
-    QNetworkReply* infoReply = _network->get(QNetworkRequest(infoUrl));
-    QObject::connect(infoReply, &QNetworkReply::errorOccurred, [this, cb, infoReply](QNetworkReply::NetworkError)
-    {
-        onUpdateError(infoReply->url(), infoReply->errorString());
-        if (cb) cb();
-    });
+    // never wait forever
+    QNetworkRequest infoRequest(infoUrl);
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0))
+    infoRequest.setTransferTimeout(15000);
+#endif
 
-    QObject::connect(infoReply, &QNetworkReply::finished, [this, cb, infoReply, manual]()
+    QNetworkReply* infoReply = _network->get(infoRequest);
+
+    // finished() is emitted after errors too, so this is the only place calling cb
+    QObject::connect(infoReply, &QNetworkReply::finished, this, [this, cb, infoReply, manual]()
     {
-        // Already processed by QNetworkReply::errorOccurred handler
+        infoReply->deleteLater();
+
         if (infoReply->error() != QNetworkReply::NoError)
         {
+            onUpdateError(infoReply->url(), infoReply->errorString());
             if (cb) cb();
             return;
         }
