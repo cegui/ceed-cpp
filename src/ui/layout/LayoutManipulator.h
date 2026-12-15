@@ -2,6 +2,7 @@
 #define LAYOUTMANIPULATOR_H
 
 #include "src/cegui/CEGUIManipulator.h"
+#include <qobject.h>
 #include <set>
 
 // Layout editing specific widget manipulator
@@ -91,6 +92,8 @@ protected:
     bool _drawSnapGrid = false;
     bool _snapGridNonClientArea = false;
     bool _ignoreSnapGrid = false;
+
+    QMetaObject::Connection _absoluteModeConnection;
 };
 
 #endif // LAYOUTMANIPULATOR_H

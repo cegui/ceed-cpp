@@ -104,7 +104,7 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
 
     setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &ImagesetVisualMode::customContextMenuRequested, this, &ImagesetVisualMode::slot_customContextMenu);
-    connect(settings->getEntry("global/navigation/ctrl_zoom"), &SettingsEntry::valueChanged, [this]()
+    connect(settings->getEntry("global/navigation/ctrl_zoom"), &SettingsEntry::valueChanged, this, [this]()
     {
         initViewHelpText();
     });

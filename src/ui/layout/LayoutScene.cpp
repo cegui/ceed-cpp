@@ -95,7 +95,7 @@ void LayoutScene::setupContextMenu()
     {
         _contextMenu->addAction(actionShowAnchors);
         actionShowAnchors->setChecked(true);
-        connect(actionShowAnchors, &QAction::toggled, [this]() { updateAnchorItems(); });
+        connect(actionShowAnchors, &QAction::toggled, this, [this]() { updateAnchorItems(); });
     }
 
     if (auto actionShowLCHandles = app->getAction("layout/show_lc_handles"))

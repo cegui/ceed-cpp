@@ -82,11 +82,11 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     initViewHelpText();
 
     auto onSnapGridSettingsChanged = [this]() { snapGridBrushValid = false; };
-    connect(settings->getEntry("layout/visual/snap_grid_x"), &SettingsEntry::valueChanged, onSnapGridSettingsChanged);
-    connect(settings->getEntry("layout/visual/snap_grid_y"), &SettingsEntry::valueChanged, onSnapGridSettingsChanged);
-    connect(settings->getEntry("layout/visual/snap_grid_point_colour"), &SettingsEntry::valueChanged, onSnapGridSettingsChanged);
-    connect(settings->getEntry("layout/visual/snap_grid_point_shadow_colour"), &SettingsEntry::valueChanged, onSnapGridSettingsChanged);
-    connect(settings->getEntry("global/navigation/ctrl_zoom"), &SettingsEntry::valueChanged, [this]()
+    connect(settings->getEntry("layout/visual/snap_grid_x"), &SettingsEntry::valueChanged, this, onSnapGridSettingsChanged);
+    connect(settings->getEntry("layout/visual/snap_grid_y"), &SettingsEntry::valueChanged, this, onSnapGridSettingsChanged);
+    connect(settings->getEntry("layout/visual/snap_grid_point_colour"), &SettingsEntry::valueChanged, this, onSnapGridSettingsChanged);
+    connect(settings->getEntry("layout/visual/snap_grid_point_shadow_colour"), &SettingsEntry::valueChanged, this, onSnapGridSettingsChanged);
+    connect(settings->getEntry("global/navigation/ctrl_zoom"), &SettingsEntry::valueChanged, this, [this]()
     {
         initViewHelpText();
     });
