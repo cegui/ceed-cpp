@@ -646,27 +646,35 @@ void MainWindow::slot_tabBarCustomContextMenuRequested(const QPoint& pos)
     auto tabIdx = ui->tabs->tabBar()->tabAt(pos);
     ui->tabs->setCurrentIndex(tabIdx);
 
-    QMenu* menu = new QMenu(this);
-    menu->addAction(ui->actionCloseTab);
-    menu->addSeparator();
-    menu->addAction(ui->actionCloseOtherTabs);
-    menu->addAction(ui->actionCloseAllTabs);
-    menu->addSeparator();
-    menu->addAction(ui->actionTabCopyFullPath);
-    menu->addAction(ui->actionOpenContainingFolder);
+    QMenu menu(this);
+    menu.addAction(ui->actionCloseTab);
+    menu.addSeparator();
+    menu.addAction(ui->actionCloseOtherTabs);
+    menu.addAction(ui->actionCloseAllTabs);
+    menu.addSeparator();
 
-    /*
-    if (tabIdx >= 0)
+    auto editor = getEditorForTab(ui->tabs->widget(tabIdx));
+    QAction* actionCopyName = menu.addAction("Copy Name");
+    actionCopyName->setEnabled(editor != nullptr);
+    connect(actionCopyName, &QAction::triggered, this, [editor]()
     {
-        auto tabWidget = ui->tabs->widget(tabIdx);
-        menu->addSeparator();
-        QAction* dataTypeAction = new QAction("Data type: " + tabWidget->getDesiredSavingDataType(), this);
-        dataTypeAction->setToolTip("Displays which data type this file will be saved to (the desired saving data type).");
-        menu->addAction(dataTypeAction);
-    }
-    */
+        if (editor)
+            QApplication::clipboard()->setText(QFileInfo(editor->getFilePath()).fileName());
+    });
 
-    menu->exec(ui->tabs->tabBar()->mapToGlobal(pos));
+    auto* project = CEGUIManager::Instance().getCurrentProject();
+    QAction* actionCopyRelativePath = menu.addAction("Copy Relative Path");
+    actionCopyRelativePath->setEnabled(editor != nullptr && project != nullptr);
+    connect(actionCopyRelativePath, &QAction::triggered, this, [editor, project]()
+    {
+        if (editor && project)
+            QApplication::clipboard()->setText(QDir::cleanPath(project->getRelativePathOf(editor->getFilePath())));
+    });
+
+    menu.addAction(ui->actionTabCopyFullPath);
+    menu.addAction(ui->actionOpenContainingFolder);
+
+    menu.exec(ui->tabs->tabBar()->mapToGlobal(pos));
 }
 
 void MainWindow::on_tabs_currentChanged(int index)
