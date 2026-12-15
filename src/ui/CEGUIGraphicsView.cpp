@@ -44,6 +44,7 @@ CEGUIGraphicsView::CEGUIGraphicsView(QWidget *parent) :
     connect(settings->getEntry("cegui/background/checker_height"), &SettingsEntry::valueChanged, this, &CEGUIGraphicsView::updateCheckerboardBrush);
     connect(settings->getEntry("cegui/background/first_colour"), &SettingsEntry::valueChanged, this, &CEGUIGraphicsView::updateCheckerboardBrush);
     connect(settings->getEntry("cegui/background/second_colour"), &SettingsEntry::valueChanged, this, &CEGUIGraphicsView::updateCheckerboardBrush);
+    connect(qobject_cast<Application*>(qApp), &Application::themeChanged, this, &CEGUIGraphicsView::updateCheckerboardBrush);
 }
 
 CEGUIGraphicsView::~CEGUIGraphicsView()
@@ -145,8 +146,15 @@ void CEGUIGraphicsView::updateCheckerboardBrush()
     auto&& settings = qobject_cast<Application*>(qApp)->getSettings();
     const auto checkerWidth = settings->getEntryValue("cegui/background/checker_width").toInt();
     const auto checkerHeight = settings->getEntryValue("cegui/background/checker_height").toInt();
-    const auto checkerFirstColour = settings->getEntryValue("cegui/background/first_colour").value<QColor>();
-    const auto checkerSecondColour = settings->getEntryValue("cegui/background/second_colour").value<QColor>();
+    auto* app = qobject_cast<Application*>(qApp);
+    auto checkerFirstColour = settings->getEntryValue("cegui/background/first_colour").value<QColor>();
+    auto checkerSecondColour = settings->getEntryValue("cegui/background/second_colour").value<QColor>();
+    if (app && app->isDarkTheme() &&
+        checkerFirstColour == QColor(Qt::darkGray) && checkerSecondColour == QColor(Qt::lightGray))
+    {
+        checkerFirstColour = QColor(62, 62, 62);
+        checkerSecondColour = QColor(78, 78, 78);
+    }
 
     checkerboardBrush = Utils::getCheckerboardBrush(checkerWidth, checkerHeight, checkerFirstColour, checkerSecondColour);
 

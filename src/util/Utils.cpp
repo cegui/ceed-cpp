@@ -24,6 +24,13 @@ namespace Utils
 // that draws background seen when edited images are transparent.
 QBrush getCheckerboardBrush(int halfWidth, int halfHeight, QColor firstColour, QColor secondColour)
 {
+    if (!firstColour.isValid() || !secondColour.isValid())
+    {
+        const bool isDark = qApp && qApp->palette().color(QPalette::Window).lightness() < 128;
+        if (!firstColour.isValid()) firstColour = isDark ? QColor(60, 60, 60) : QColor(Qt::darkGray);
+        if (!secondColour.isValid()) secondColour = isDark ? QColor(74, 74, 74) : QColor(Qt::gray);
+    }
+
     // Disallow too large half sizes to prevent crashes in QPainter and slowness in general
     halfWidth = std::min(halfWidth, 256);
     halfHeight = std::min(halfHeight, 256);
