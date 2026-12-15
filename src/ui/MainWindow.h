@@ -36,6 +36,8 @@ public:
     void setEditorMenuEnabled(bool enabled);
     QToolBar* createToolbar(const QString& name);
     QToolBar* getToolbar(const QString& name) const;
+    void saveEditorWorkspace(const QString& editorType);
+    void restoreEditorWorkspace(const QString& editorType);
     void setStatusMessage(const QString& msg);
 
     void loadProject(const QString& path);

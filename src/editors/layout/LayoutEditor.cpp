@@ -96,6 +96,10 @@ void LayoutEditor::activate(MainWindow& mainWindow)
 {
     MultiModeEditor::activate(mainWindow);
 
+    visualMode->getHierarchyDockWidget()->setObjectName("WidgetHierarchyDockWidget");
+    visualMode->getCreateWidgetDockWidget()->setObjectName("CreateWidgetDockWidget");
+    mainWindow.getPropertyDockWidget()->setObjectName("Property dock widget");
+
     mainWindow.addDockWidget(Qt::LeftDockWidgetArea, visualMode->getHierarchyDockWidget());
     visualMode->getHierarchyDockWidget()->setVisible(true);
     mainWindow.addDockWidget(Qt::LeftDockWidgetArea, visualMode->getCreateWidgetDockWidget());
@@ -112,13 +116,23 @@ void LayoutEditor::activate(MainWindow& mainWindow)
     visualMode->rebuildEditorMenu(editorMenu);
     editorMenu->menuAction()->setVisible(true);
     editorMenu->menuAction()->setEnabled(tabs.currentWidget() == visualMode);
+
+    mainWindow.restoreEditorWorkspace("layout");
 }
 
 void LayoutEditor::deactivate(MainWindow& mainWindow)
 {
+    mainWindow.saveEditorWorkspace("layout");
+
     mainWindow.removeDockWidget(visualMode->getHierarchyDockWidget());
     mainWindow.removeDockWidget(visualMode->getCreateWidgetDockWidget());
     mainWindow.removeDockWidget(mainWindow.getPropertyDockWidget());
+
+    // Clear object names so QMainWindow::restoreState() won't re-show inactive docks.
+    visualMode->getHierarchyDockWidget()->setObjectName(QString());
+    visualMode->getCreateWidgetDockWidget()->setObjectName(QString());
+    mainWindow.getPropertyDockWidget()->setObjectName(QString());
+    mainWindow.getPropertyDockWidget()->setVisible(false);
     mainWindow.removeToolBar(mainWindow.getToolbar("Layout"));
 
     MultiModeEditor::deactivate(mainWindow);
