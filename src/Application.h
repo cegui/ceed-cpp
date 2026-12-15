@@ -27,7 +27,8 @@ public:
 
     SettingsSection* getOrCreateShortcutSettingsSection(const QString& groupId, const QString& label);
     QAction* registerAction(const QString& groupId, const QString& id, const QString& label,
-                            const QString& help, QIcon icon = QIcon(), QKeySequence defaultShortcut = QKeySequence(), bool checkable = false);
+                            const QString& help, QIcon icon = QIcon(), QKeySequence defaultShortcut = QKeySequence(), bool checkable = false,
+                            bool defaultChecked = false);
     QAction* getAction(const QString& fullId) const;
     void setActionsEnabled(const QString& groupId, bool enabled);
 

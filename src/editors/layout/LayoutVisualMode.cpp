@@ -71,11 +71,6 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
         self.focusPropertyInspectorFilterBoxAction = action.getAction("layout/focus_property_inspector_filter_box")
     */
 
-    // Initial state of checkable actions
-    actionAbsoluteMode->setChecked(true);
-    actionAbsoluteIntegerMode->setChecked(true);
-    actionSnapGrid->setChecked(false);
-
     scene->setupContextMenu();
     hierarchyDockWidget->setupContextMenu();
 

@@ -94,14 +94,12 @@ void LayoutScene::setupContextMenu()
     if (auto actionShowAnchors = app->getAction("layout/show_anchors"))
     {
         _contextMenu->addAction(actionShowAnchors);
-        actionShowAnchors->setChecked(true);
         connect(actionShowAnchors, &QAction::toggled, [this]() { updateAnchorItems(); });
     }
 
     if (auto actionShowLCHandles = app->getAction("layout/show_lc_handles"))
     {
         _contextMenu->addAction(actionShowLCHandles);
-        actionShowLCHandles->setChecked(true);
         connect(actionShowLCHandles, &QAction::toggled, this, &LayoutScene::showLayoutContainerHandles);
     }
 }
