@@ -17,6 +17,8 @@
 #include <qgraphicsscene.h>
 #include <qpainter.h>
 #include <qmessagebox.h>
+#include <qsettings.h>
+#include <qhash.h>
 #include <CEGUI/widgets/TabControl.h>
 #include <CEGUI/widgets/ScrollablePane.h>
 #include <CEGUI/widgets/ScrolledContainer.h>
@@ -881,6 +883,42 @@ void CEGUIManipulator::updateAllPropertiesFromWidget()
     onWidgetNameChanged();
 }
 
+static QStringList& rememberedPropertyStates(const QString& settingsKey)
+{
+    static QHash<QString, QStringList> states;
+    auto it = states.find(settingsKey);
+    if (it == states.end())
+        it = states.insert(settingsKey, qobject_cast<Application*>(qApp)->getSettings()->getQSettings()->value(settingsKey).toStringList());
+    return it.value();
+}
+
+static void applyRememberedCollapseState(QtnPropertyBase* prop, const QString& key, const QString& settingsKey, bool rememberWhenExpanded)
+{
+    if (rememberedPropertyStates(settingsKey).contains(key) != rememberWhenExpanded)
+        prop->addState(QtnPropertyStateCollapsed);
+
+    QObject::connect(prop, &QtnPropertyBase::propertyDidChange, prop, [prop, key, settingsKey, rememberWhenExpanded](QtnPropertyChangeReason reason)
+    {
+        if (!(reason & QtnPropertyChangeReasonStateLocal)) return;
+
+        auto& states = rememberedPropertyStates(settingsKey);
+        bool changed = false;
+        if (prop->isCollapsed() != rememberWhenExpanded)
+        {
+            if (!states.contains(key))
+            {
+                states.append(key);
+                changed = true;
+            }
+        }
+        else
+            changed = states.removeOne(key);
+
+        if (changed)
+            qobject_cast<Application*>(qApp)->getSettings()->getQSettings()->setValue(settingsKey, states);
+    });
+}
+
 void CEGUIManipulator::createPropertySet()
 {
     _propertyMap.clear();
@@ -920,6 +958,7 @@ void CEGUIManipulator::createPropertySet()
                 parentSet = new QtnPropertySet(QtnPropertySet::SortOrder::Ascend);
                 parentSet->setParent(_propertySet);
                 parentSet->setName(category);
+                applyRememberedCollapseState(parentSet, category, "propertyView/collapsedCategories", false);
                 subsets.emplace(std::move(category), parentSet);
             }
             else parentSet = it->second;
@@ -1151,7 +1190,7 @@ void CEGUIManipulator::createPropertySet()
         prop->setName(propName);
         prop->setDescription(CEGUIUtils::stringToQString(ceguiProp->getHelp()));
         prop->fromStr(CEGUIUtils::stringToQString(ceguiProp->get(_widget)));
-        prop->addState(QtnPropertyStateCollapsed);
+        applyRememberedCollapseState(prop, parentSet->name() + '/' + propName, "propertyView/expandedProperties", true);
         if (!ceguiProp->isWritable())
             prop->addState(QtnPropertyStateImmutable);
 
