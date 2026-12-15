@@ -325,21 +325,21 @@ void LayoutEditor::createActions(Application& app)
 
     app.registerAction("layout", "show_anchors", "Show anchor handles",
                        "Show or hide anchor handles for the selected widget.",
-                       QIcon(":/icons/anchors/Anchors.png"), QKeySequence(), true);
+                       QIcon(":/icons/anchors/Anchors.png"), QKeySequence(), true, true);
 
     app.registerAction("layout", "show_lc_handles", "Show layout container handles",
                        "Show or hide handles of layout containers.",
-                       QIcon(":/icons/widgets/GLCt.png"), QKeySequence(), true);
+                       QIcon(":/icons/widgets/GLCt.png"), QKeySequence(), true, true);
 
     app.registerAction("layout", "absolute_mode", "&Absolute Resizing && Moving Deltas",
                        "When resizing and moving widgets, if checked this makes the delta absolute, it is relative if unchecked.",
-                       QIcon(":/icons/layout_editing/absolute_mode.png"), QKeySequence(Qt::Key_A), true);
+                       QIcon(":/icons/layout_editing/absolute_mode.png"), QKeySequence(Qt::Key_A), true, true);
 
     app.registerAction("layout", "abs_integers_mode", "Only Increase/Decrease by Integers When Moving or Resizing",
                        "If checked, while resizing or moving widgets in the editor only integer values (e.g. no"
                        "0.25 or 0.5 etc.) will be added to the current absolute values. This is only relevant if editing"
                        "in zoomed-in view while 'Absolute Resizing and Moving' is activated.",
-                       QIcon(":/icons/layout_editing/abs_integers_mode.png"), QKeySequence(Qt::Key_Q), true);
+                       QIcon(":/icons/layout_editing/abs_integers_mode.png"), QKeySequence(Qt::Key_Q), true, true);
 
     app.registerAction("layout", "snap_grid", "Snap to &Grid",
                        "When resizing and moving widgets, if checked this makes sure they snap to a snap grid (see "

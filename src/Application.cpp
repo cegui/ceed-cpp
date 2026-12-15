@@ -135,7 +135,8 @@ SettingsSection* Application::getOrCreateShortcutSettingsSection(const QString& 
 }
 
 QAction* Application::registerAction(const QString& groupId, const QString& id, const QString& label,
-                                     const QString& help, QIcon icon, QKeySequence defaultShortcut, bool checkable)
+                                     const QString& help, QIcon icon, QKeySequence defaultShortcut, bool checkable,
+                                     bool defaultChecked)
 {
     QString actualLabel = label.isEmpty() ? id : label;
     QString settingsLabel = actualLabel.replace("&&", "%amp%").replace("&", "").replace("%amp%", "&&");
@@ -150,10 +151,18 @@ QAction* Application::registerAction(const QString& groupId, const QString& id, 
     action->setShortcutContext(Qt::WindowShortcut);
     action->setShortcut(defaultShortcut);
     action->setCheckable(checkable);
+    if (checkable) action->setChecked(defaultChecked);
 
     _globalActions.emplace(groupId + "/" + id, action);
 
     if (!_settings) return action;
+
+    if (checkable)
+    {
+        const QString stateKey = "actionState/" + groupId + "/" + id;
+        action->setChecked(_settings->getQSettings()->value(stateKey, defaultChecked).toBool());
+        connect(action, &QAction::toggled, this, [this, stateKey](bool checked) { _settings->getQSettings()->setValue(stateKey, checked); });
+    }
     auto category = _settings->getCategory("shortcuts");
     if (!category) return action;
     auto section = category->getSection(groupId);
