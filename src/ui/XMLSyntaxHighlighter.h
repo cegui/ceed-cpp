@@ -14,6 +14,7 @@ public:
 protected:
 
     void init();
+    void rebuildRules();
 
     virtual void highlightBlock(const QString& text) override;
 

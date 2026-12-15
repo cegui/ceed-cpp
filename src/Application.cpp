@@ -10,6 +10,9 @@
 #include "src/ui/dialogs/UpdateDialog.h"
 #include <qsplashscreen.h>
 #include <qsettings.h>
+#include <qstyle.h>
+#include <qstylefactory.h>
+#include <qstylehints.h>
 #include <qdir.h>
 #include <qcommandlineparser.h>
 #include <qaction.h>
@@ -40,6 +43,17 @@ Application::Application(int& argc, char** argv)
 
     // Finally read stored values into our new setting entries
     _settings->load();
+
+    _defaultStyleName = style()->objectName();
+    applyTheme();
+    connect(_settings->getEntry("global/app/theme"), &SettingsEntry::valueChanged, this, [this]() { applyTheme(); });
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
+    connect(styleHints(), &QStyleHints::colorSchemeChanged, this, [this]()
+    {
+        if (!_applyingTheme && _settings->getEntryValue("global/app/theme").toInt() == 0)
+            applyTheme();
+    });
+#endif
 
     QSplashScreen* splash = nullptr;
     if (_settings->getEntryValue("global/app/show_splash").toBool())
@@ -414,6 +428,61 @@ void Application::checkUpdateResults()
     }
 }
 
+#if (QT_VERSION < QT_VERSION_CHECK(6, 8, 0))
+static QPalette makeDarkPalette()
+{
+    QPalette p;
+    p.setColor(QPalette::Window, QColor(45, 45, 45));
+    p.setColor(QPalette::WindowText, QColor(224, 224, 224));
+    p.setColor(QPalette::Base, QColor(30, 30, 30));
+    p.setColor(QPalette::AlternateBase, QColor(42, 42, 42));
+    p.setColor(QPalette::ToolTipBase, QColor(45, 45, 45));
+    p.setColor(QPalette::ToolTipText, QColor(224, 224, 224));
+    p.setColor(QPalette::Text, QColor(224, 224, 224));
+    p.setColor(QPalette::Button, QColor(53, 53, 53));
+    p.setColor(QPalette::ButtonText, QColor(224, 224, 224));
+    p.setColor(QPalette::BrightText, Qt::red);
+    p.setColor(QPalette::Link, QColor(97, 175, 239));
+    p.setColor(QPalette::Highlight, QColor(42, 130, 218));
+    p.setColor(QPalette::HighlightedText, Qt::white);
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor(127, 127, 127));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor(127, 127, 127));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(127, 127, 127));
+    return p;
+}
+#endif
+
+void Application::applyTheme()
+{
+    if (_applyingTheme) return;
+    _applyingTheme = true;
+
+    const int theme = _settings->getEntryValue("global/app/theme").toInt();
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 8, 0))
+    const auto scheme = (theme == 1) ? Qt::ColorScheme::Light
+                      : (theme == 2) ? Qt::ColorScheme::Dark
+                      : Qt::ColorScheme::Unknown;
+    styleHints()->setColorScheme(scheme);
+    _isDarkTheme = (styleHints()->colorScheme() == Qt::ColorScheme::Dark);
+#elif (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
+    _isDarkTheme = (theme == 2) || (theme == 0 && styleHints()->colorScheme() == Qt::ColorScheme::Dark);
+#else
+    _isDarkTheme = (theme == 2) || (theme == 0 && style()->standardPalette().color(QPalette::Window).lightness() < 128);
+#endif
+
+    if (auto* newStyle = QStyleFactory::create(_isDarkTheme ? QStringLiteral("Fusion") : _defaultStyleName))
+        setStyle(newStyle);
+
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 8, 0))
+    setPalette(style()->standardPalette());
+#else
+    setPalette(_isDarkTheme ? makeDarkPalette() : style()->standardPalette());
+#endif
+
+    _applyingTheme = false;
+    emit themeChanged(_isDarkTheme);
+}
+
 // Creates general application settings plus some subsystem settings
 // TODO: subsystem settings to subsystems? load from storage on subsystem init?
 void Application::createSettingsEntries()
@@ -426,6 +495,11 @@ void Application::createSettingsEntries()
     SettingsEntryPtr entry(new SettingsEntry(*secApp, "startup_action", 1, "On startup, load",
                                 "What to show when an application started",
                                 "combobox", false, 1, { {0, "Empty environment"}, {1, "Most recent project"} }));
+    secApp->addEntry(std::move(entry));
+
+    entry.reset(new SettingsEntry(*secApp, "theme", 0, "Theme",
+                                "Color scheme",
+                                "combobox", false, 1, { {0, "System"}, {1, "Light"}, {2, "Dark"} }));
     secApp->addEntry(std::move(entry));
 
     entry.reset(new SettingsEntry(*secApp, "update_check_frequency", 0, "Check for updates",

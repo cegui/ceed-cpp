@@ -1,4 +1,5 @@
 #include "src/ui/XMLSyntaxHighlighter.h"
+#include "src/Application.h"
 
 XMLSyntaxHighlighter::XMLSyntaxHighlighter(QObject* parent)
     : QSyntaxHighlighter(parent)
@@ -14,10 +15,27 @@ XMLSyntaxHighlighter::XMLSyntaxHighlighter(QTextDocument* parent)
 
 void XMLSyntaxHighlighter::init()
 {
-    // TODO: some fail colour highlighting :D please someone change the colours
+    rebuildRules();
+    if (auto app = qobject_cast<Application*>(qApp))
+    {
+        connect(app, &Application::themeChanged, this, [this]()
+        {
+            rebuildRules();
+            rehighlight();
+        });
+    }
+}
+
+void XMLSyntaxHighlighter::rebuildRules()
+{
+    highlightingRules.clear();
+
+    const auto* app = qobject_cast<Application*>(qApp);
+    const bool isDark = app && app->isDarkTheme();
+
     QTextCharFormat keywordFormat;
     keywordFormat.setFontWeight(QFont::Bold);
-    keywordFormat.setForeground(Qt::darkCyan);
+    keywordFormat.setForeground(isDark ? QColor(86, 182, 194) : QColor(Qt::darkCyan));
 
     highlightingRules.emplace_back(QRegularExpression("\\b?xml\\b"), keywordFormat);
     highlightingRules.emplace_back(QRegularExpression("/>"), keywordFormat);
@@ -27,14 +45,17 @@ void XMLSyntaxHighlighter::init()
 
     QTextCharFormat elementNameFormat;
     elementNameFormat.setFontWeight(QFont::Bold);
-    elementNameFormat.setForeground(Qt::darkCyan);
-
+    elementNameFormat.setForeground(isDark ? QColor(86, 182, 194) : QColor(Qt::darkCyan));
     highlightingRules.emplace_back(QRegularExpression("\\b[A-Za-z0-9_]+(?=[\\s/>])"), elementNameFormat);
 
     QTextCharFormat attributeKeyFormat;
     attributeKeyFormat.setFontItalic(true);
-    attributeKeyFormat.setForeground(Qt::blue);
+    attributeKeyFormat.setForeground(isDark ? QColor(97, 175, 239) : QColor(Qt::blue));
     highlightingRules.emplace_back(QRegularExpression("\\b[A-Za-z0-9_]+(?=\\=)"), attributeKeyFormat);
+
+    QTextCharFormat attributeValueFormat;
+    attributeValueFormat.setForeground(isDark ? QColor(206, 145, 120) : QColor(Qt::darkRed));
+    highlightingRules.emplace_back(QRegularExpression("\"[^\"]*\""), attributeValueFormat);
 }
 
 void XMLSyntaxHighlighter::highlightBlock(const QString& text)
