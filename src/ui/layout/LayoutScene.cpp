@@ -1569,20 +1569,26 @@ void LayoutScene::keyPressEvent(QKeyEvent* event)
 
                     if (event->modifiers() & Qt::ShiftModifier)
                     {
-                        const CEGUI::USize ceguiDelta(
-                                    CEGUI::UDim(0.0, static_cast<float>(delta.x())),
-                                    CEGUI::UDim(0.0, static_cast<float>(delta.y())));
                         std::vector<LayoutResizeCommand::Record> resize;
                         for (LayoutManipulator* item : selectedWidgets)
                         {
                             item->resetMove();
                             item->resetResize();
+                            auto* widget = item->getWidget();
+                            float dx = static_cast<float>(delta.x());
+                            float dy = static_cast<float>(delta.y());
+                            if (widget->getAspectMode() != CEGUI::AspectMode::Ignore && widget->getAspectRatio() > 0.f)
+                            {
+                                const float ratio = widget->getAspectRatio();
+                                if (dx != 0.f) dy = dx / ratio;
+                                else if (dy != 0.f) dx = dy * ratio;
+                            }
                             LayoutResizeCommand::Record rec;
                             rec.path = item->getWidgetPath();
-                            rec.oldPos = item->getWidget()->getPosition();
-                            rec.newPos = item->getWidget()->getPosition();
-                            rec.oldSize = item->getWidget()->getSize();
-                            rec.newSize = item->getWidget()->getSize() + ceguiDelta;
+                            rec.oldPos = widget->getPosition();
+                            rec.newPos = rec.oldPos;
+                            rec.oldSize = widget->getSize();
+                            rec.newSize = rec.oldSize + CEGUI::USize(CEGUI::UDim(0.f, dx), CEGUI::UDim(0.f, dy));
                             resize.push_back(std::move(rec));
                         }
                         _visualMode.getEditor().getUndoStack()->push(new LayoutResizeCommand(_visualMode, std::move(resize)));

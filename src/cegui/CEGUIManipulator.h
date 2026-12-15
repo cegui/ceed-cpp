@@ -35,6 +35,7 @@ public:
 
     virtual QSizeF getMinSize() const override;
     virtual QSizeF getMaxSize() const override;
+    virtual QRectF constrainResizeRect(QRectF rect, QRectF oldRect) override;
     CEGUI::Sizef getBaseSize() const;
     float getAnchorMinX() const;
     float getAnchorMaxX() const;
@@ -114,6 +115,7 @@ protected:
     bool _moveStarted = false;
     CEGUI::UVector2 _prevPos;
     CEGUI::USize _prevSize;
+    CEGUI::Sizef _resizeStartPixelSize;
 };
 
 #endif // CEGUIMANIPULATOR_H

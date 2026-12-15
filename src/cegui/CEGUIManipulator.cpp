@@ -255,6 +255,76 @@ QSizeF CEGUIManipulator::getMaxSize() const
     return QSizeF();
 }
 
+static void alignSpan(qreal& start, qreal& end, qreal length, bool startMoved, bool endMoved, int alignMode)
+{
+    if (startMoved && !endMoved)
+        start = end - length;
+    else if (endMoved && !startMoved)
+        end = start + length;
+    else if (alignMode == 1)
+    {
+        const qreal center = (start + end) * 0.5;
+        start = center - length * 0.5;
+        end = center + length * 0.5;
+    }
+    else if (alignMode == 2)
+        start = end - length;
+    else
+        end = start + length;
+}
+
+QRectF CEGUIManipulator::constrainResizeRect(QRectF rect, QRectF oldRect)
+{
+    if (!_widget || _widget->getAspectMode() == CEGUI::AspectMode::Ignore || _widget->getAspectRatio() <= 0.f)
+        return ResizableRectItem::constrainResizeRect(rect, oldRect);
+
+    const qreal ratio = static_cast<qreal>(_widget->getAspectRatio());
+    const auto moved = [](qreal a, qreal b) { return std::abs(a - b) >= static_cast<qreal>(0.0001); };
+    const bool leftMoved = moved(rect.left(), oldRect.left());
+    const bool rightMoved = moved(rect.right(), oldRect.right());
+    const bool topMoved = moved(rect.top(), oldRect.top());
+    const bool bottomMoved = moved(rect.bottom(), oldRect.bottom());
+    const bool horizMoved = leftMoved || rightMoved;
+    const bool vertMoved = topMoved || bottomMoved;
+    if (!horizMoved && !vertMoved)
+        return oldRect;
+
+    qreal w = std::max<qreal>(0.0, rect.width());
+    qreal h = std::max<qreal>(0.0, rect.height());
+    if (horizMoved && !vertMoved)
+        h = w / ratio;
+    else if (vertMoved && !horizMoved)
+        w = h * ratio;
+    else if (std::abs(w - oldRect.width()) >= std::abs(h - oldRect.height()) * ratio)
+        h = w / ratio;
+    else
+        w = h * ratio;
+
+    const auto minSize = getMinSize();
+    const auto maxSize = getMaxSize();
+    const qreal minW = std::max(minSize.width(), minSize.height() * ratio);
+    const qreal maxW = (maxSize.width() > 0.0 && maxSize.height() > 0.0) ? std::min(maxSize.width(), maxSize.height() * ratio)
+                     : (maxSize.width() > 0.0) ? maxSize.width()
+                     : (maxSize.height() > 0.0) ? maxSize.height() * ratio
+                     : 0.0;
+    if (maxW > 0.0)
+        w = std::min(w, maxW);
+    w = std::max(w, maxW > 0.0 ? std::min(minW, maxW) : minW);
+    h = w / ratio;
+
+    const int hAlign = (_widget->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Centre) ? 1
+                     : (_widget->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Right) ? 2 : 0;
+    const int vAlign = (_widget->getVerticalAlignment() == CEGUI::VerticalAlignment::Centre) ? 1
+                     : (_widget->getVerticalAlignment() == CEGUI::VerticalAlignment::Bottom) ? 2 : 0;
+
+    qreal left = oldRect.left(), right = oldRect.right();
+    qreal top = oldRect.top(), bottom = oldRect.bottom();
+    alignSpan(left, right, w, leftMoved, rightMoved, hAlign);
+    alignSpan(top, bottom, h, topMoved, bottomMoved, vAlign);
+
+    return QRectF(QPointF(left, top), QPointF(right, bottom));
+}
+
 CEGUI::Sizef CEGUIManipulator::getBaseSize() const
 {
     if (_widget && _widget->getParent() && !_widget->isNonClient())
@@ -431,6 +501,7 @@ void CEGUIManipulator::notifyResizeStarted()
     _resizeStarted = true;
     _prevPos = _widget->getPosition();
     _prevSize = _widget->getSize();
+    _resizeStartPixelSize = _widget->getPixelSize();
 
     for (QGraphicsItem* childItem : childItems())
     {
@@ -467,37 +538,44 @@ void CEGUIManipulator::notifyResizeProgress(QPointF newPos, QSizeF newSize)
     auto pixelDeltaPos = newPos - _resizeStartPos;
     auto pixelDeltaSize = newSize - _resizeStartRect.size();
 
-    CEGUI::UVector2 deltaPos;
-    CEGUI::USize deltaSize;
-    if (useAbsoluteCoordsForResize())
+    const bool useAbsolute = useAbsoluteCoordsForResize();
+    if (useAbsolute && useIntegersForAbsoluteResize())
     {
-        if (useIntegersForAbsoluteResize())
+        roundPointFloor(pixelDeltaPos);
+        roundSizeFloor(pixelDeltaSize);
+    }
+
+    const auto baseSize = getBaseSize();
+    const auto pixelsToUSize = [useAbsolute, baseSize](float w, float h)
+    {
+        if (useAbsolute)
+            return CEGUI::USize(CEGUI::UDim(0.f, w), CEGUI::UDim(0.f, h));
+        return CEGUI::USize(
+            CEGUI::UDim(qFuzzyIsNull(baseSize.d_width) ? 0.f : w / baseSize.d_width, 0.f),
+            CEGUI::UDim(qFuzzyIsNull(baseSize.d_height) ? 0.f : h / baseSize.d_height, 0.f));
+    };
+
+    const auto deltaSize = pixelsToUSize(static_cast<float>(pixelDeltaSize.width()), static_cast<float>(pixelDeltaSize.height()));
+    const auto posAsSize = pixelsToUSize(static_cast<float>(pixelDeltaPos.x()), static_cast<float>(pixelDeltaPos.y()));
+    const CEGUI::UVector2 deltaPos(posAsSize.d_width, posAsSize.d_height);
+
+    CEGUI::UVector2 adjustedDeltaPos = deltaPos;
+    adjustPositionDeltaOnResize(adjustedDeltaPos, deltaSize);
+    CEGUIUtils::setWidgetArea(_widget, _prevPos + adjustedDeltaPos, _prevSize + deltaSize);
+
+    // Re-compensate alignment if CEGUI's actual pixelSize delta differs (e.g. AspectMode or MinSize/MaxSize clamping).
+    if (_widget->getHorizontalAlignment() != CEGUI::HorizontalAlignment::Left ||
+        _widget->getVerticalAlignment() != CEGUI::VerticalAlignment::Top)
+    {
+        const CEGUI::Sizef actualDelta = _widget->getPixelSize() - _resizeStartPixelSize;
+        if (std::abs(actualDelta.d_width - static_cast<float>(pixelDeltaSize.width())) > 0.01f ||
+            std::abs(actualDelta.d_height - static_cast<float>(pixelDeltaSize.height())) > 0.01f)
         {
-            roundPointFloor(pixelDeltaPos);
-            roundSizeFloor(pixelDeltaSize);
+            adjustedDeltaPos = deltaPos;
+            adjustPositionDeltaOnResize(adjustedDeltaPos, pixelsToUSize(actualDelta.d_width, actualDelta.d_height));
+            CEGUIUtils::setWidgetArea(_widget, _prevPos + adjustedDeltaPos, _prevSize + deltaSize);
         }
-
-        deltaPos = CEGUI::UVector2(
-                    CEGUI::UDim(0.f, static_cast<float>(pixelDeltaPos.x())),
-                    CEGUI::UDim(0.f, static_cast<float>(pixelDeltaPos.y())));
-        deltaSize = CEGUI::USize(
-                    CEGUI::UDim(0.f, static_cast<float>(pixelDeltaSize.width())),
-                    CEGUI::UDim(0.f, static_cast<float>(pixelDeltaSize.height())));
     }
-    else
-    {
-        auto baseSize = getBaseSize();
-        deltaPos = CEGUI::UVector2(
-                    CEGUI::UDim(static_cast<float>(pixelDeltaPos.x()) / baseSize.d_width, 0.f),
-                    CEGUI::UDim(static_cast<float>(pixelDeltaPos.y()) / baseSize.d_height, 0.f));
-        deltaSize = CEGUI::USize(
-                    CEGUI::UDim(static_cast<float>(pixelDeltaSize.width()) / baseSize.d_width, 0.f),
-                    CEGUI::UDim(static_cast<float>(pixelDeltaSize.height()) / baseSize.d_height, 0.f));
-    }
-
-    adjustPositionDeltaOnResize(deltaPos, deltaSize);
-
-    CEGUIUtils::setWidgetArea(_widget, _prevPos + deltaPos, _prevSize + deltaSize);
 
     updatePropertiesFromWidget({"Size", "Position", "Area"});
 }
