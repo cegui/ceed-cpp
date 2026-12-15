@@ -102,8 +102,9 @@ void CEGUIGraphicsScene::drawCEGUIContextOffscreen()
     timeOfLastRender = currTime;
 
     // Inject the time passed since the last render all at once
-    CEGUI::System::getSingleton().injectTimePulse(static_cast<float>(lastDelta));
-    ceguiContext->injectTimePulse(static_cast<float>(lastDelta));
+    const float deltaSeconds = static_cast<float>(lastDelta) / 1000.f;
+    CEGUI::System::getSingleton().injectTimePulse(deltaSeconds);
+    ceguiContext->injectTimePulse(deltaSeconds);
 
     drawCEGUIContextInternal();
     CEGUIManager::Instance().doneOpenGLContextCurrent();
