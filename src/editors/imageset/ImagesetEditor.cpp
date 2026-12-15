@@ -15,6 +15,7 @@
 #include "qfile.h"
 #include "qmessagebox.h"
 #include "qtoolbar.h"
+#include <qxmlstream.h>
 
 ImagesetEditor::ImagesetEditor(const QString& filePath)
     : MultiModeEditor(/*imageset_compatibility.manager, */ filePath)
@@ -142,12 +143,12 @@ void ImagesetEditor::zoomReset()
 
 QString ImagesetEditor::getSourceCode() const
 {
-    QDomDocument doc;
-    auto xmlRoot = doc.createElement("Imageset");
-    visualMode->getImagesetEntry()->saveToElement(xmlRoot);
-    doc.appendChild(xmlRoot);
-
-    return doc.toString(4);
+    QString source;
+    QXmlStreamWriter writer(&source);
+    writer.setAutoFormatting(true);
+    writer.setAutoFormattingIndent(4);
+    visualMode->getImagesetEntry()->saveToXml(writer);
+    return source + '\n';
 }
 
 QString ImagesetEditor::getFileTypesDescription() const

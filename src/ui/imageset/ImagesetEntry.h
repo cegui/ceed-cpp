@@ -8,6 +8,7 @@
 // to have the transparency background working properly.
 
 class QDomElement;
+class QXmlStreamWriter;
 class ImageEntry;
 class QFileSystemWatcher;
 class ImagesetVisualMode;
@@ -22,7 +23,7 @@ public:
     ~ImagesetEntry() override;
 
     void loadFromElement(const QDomElement& xml);
-    void saveToElement(QDomElement& xml);
+    void saveToXml(QXmlStreamWriter& xml);
     void loadImage(const QString& absPath);
 
     QString name() const { return _name; }

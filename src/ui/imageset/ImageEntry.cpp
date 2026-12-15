@@ -9,6 +9,7 @@
 #include "src/Application.h"
 #include "qstatusbar.h"
 #include "qdom.h"
+#include <qxmlstream.h>
 #include "qpainter.h"
 #include "qlistwidget.h"
 
@@ -93,28 +94,29 @@ void ImageEntry::loadFromElement(const QDomElement& xml)
     autoScaled = xml.attribute("autoScaled", "");
 }
 
-void ImageEntry::saveToElement(QDomElement& xml)
+void ImageEntry::saveToXml(QXmlStreamWriter& xml) const
 {
-    xml.setTagName("Image");
-
-    xml.setAttribute("name", name());
-    xml.setAttribute("xPos", QString::number(static_cast<int>(pos().x())));
-    xml.setAttribute("yPos", QString::number(static_cast<int>(pos().y())));
-    xml.setAttribute("width", QString::number(static_cast<int>(rect().width())));
-    xml.setAttribute("height", QString::number(static_cast<int>(rect().height())));
+    xml.writeStartElement("Image");
+    xml.writeAttribute("name", name());
+    xml.writeAttribute("xPos", QString::number(static_cast<int>(pos().x())));
+    xml.writeAttribute("yPos", QString::number(static_cast<int>(pos().y())));
+    xml.writeAttribute("width", QString::number(static_cast<int>(rect().width())));
+    xml.writeAttribute("height", QString::number(static_cast<int>(rect().height())));
 
     // We write none or both
     const int ofsX = offsetX();
     const int ofsY = offsetY();
     if (ofsX || ofsY)
     {
-        xml.setAttribute("xOffset", QString::number(ofsX));
-        xml.setAttribute("yOffset", QString::number(ofsY));
+        xml.writeAttribute("xOffset", QString::number(ofsX));
+        xml.writeAttribute("yOffset", QString::number(ofsY));
     }
 
-    if (nativeHorzRes) xml.setAttribute("nativeHorzRes", QString::number(nativeHorzRes));
-    if (nativeVertRes) xml.setAttribute("nativeVertRes", QString::number(nativeVertRes));
-    if (!autoScaled.isEmpty()) xml.setAttribute("autoScaled", autoScaled);
+    if (nativeHorzRes) xml.writeAttribute("nativeHorzRes", QString::number(nativeHorzRes));
+    if (nativeVertRes) xml.writeAttribute("nativeVertRes", QString::number(nativeVertRes));
+    if (!autoScaled.isEmpty()) xml.writeAttribute("autoScaled", autoScaled);
+
+    xml.writeEndElement();
 }
 
 // If we are selected in the dock widget, this updates the property box
