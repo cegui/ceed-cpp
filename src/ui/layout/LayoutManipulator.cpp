@@ -142,6 +142,7 @@ void LayoutManipulator::notifyResizeProgress(QPointF newPos, QSizeF newSize)
     CEGUIManipulator::notifyResizeProgress(newPos, newSize);
     _lastNewPos = newPos;
     _lastNewSize = newSize;
+    _visualMode.getScene()->onManipulatorUpdatedFromWidget(this);
 }
 
 void LayoutManipulator::notifyResizeFinished(QPointF newPos, QSizeF newSize)
@@ -166,6 +167,7 @@ void LayoutManipulator::notifyMoveProgress(QPointF newPos)
 {
     CEGUIManipulator::notifyMoveProgress(newPos);
     _lastNewPos = newPos;
+    _visualMode.getScene()->onManipulatorUpdatedFromWidget(this);
 }
 
 void LayoutManipulator::notifyMoveFinished(QPointF newPos)

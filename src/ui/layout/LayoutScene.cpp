@@ -1067,6 +1067,9 @@ void LayoutScene::updateAnchorItems(QGraphicsItem* movedItem)
     if (!showPosAnchors && !showSizeAnchors)
         showAnchors = false;
 
+    // Qt deselects items when they become invisible
+    const bool isAnchorHandleSelected = (getCurrentAnchorItem() != nullptr);
+
     _anchorParentRect->setVisible(showAnchors);
     _anchorMinX->setVisible(showPosAnchors);
     _anchorMinY->setVisible(showPosAnchors);
@@ -1077,10 +1080,10 @@ void LayoutScene::updateAnchorItems(QGraphicsItem* movedItem)
     _anchorMinXMaxY->setVisible(showPosAnchors && showSizeAnchors);
     _anchorMaxXMaxY->setVisible(showSizeAnchors);
 
-    // Stop the current operation if the dragged item became invisible.
+    // Stop the current anchor drag if the dragged item became invisible.
     // NB: movedItem may be nullptr here but dragging can still occur.
     const bool stop = !showAnchors || (movedItem && !movedItem->isVisible());
-    if (stop && _anchorTarget && _anchorTarget->resizeInProgress())
+    if (stop && _anchorTarget && _anchorTarget->resizeInProgress() && isAnchorHandleSelected)
         _anchorTarget->endResizing();
 
     if (showAnchors)
