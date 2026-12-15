@@ -35,10 +35,16 @@ public:
     QString getUpdatePath() const;
 
     void checkForUpdates(bool manual, const std::function<void()>& cb = nullptr);
+    bool isDarkTheme() const { return _isDarkTheme; }
+
+signals:
+
+    void themeChanged(bool isDark);
 
 private:
 
     void createSettingsEntries();
+    void applyTheme();
     void onUpdateError(const QUrl& url, const QString& errorString);
     void checkUpdateResults();
 
@@ -47,6 +53,9 @@ private:
     Settings* _settings = nullptr;
     QNetworkAccessManager* _network = nullptr;
     std::map<QString, QAction*> _globalActions;
+    QString _defaultStyleName;
+    bool _isDarkTheme = false;
+    bool _applyingTheme = false;
 };
 
 #endif // APPLICATION_H

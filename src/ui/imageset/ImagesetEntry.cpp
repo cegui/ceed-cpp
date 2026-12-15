@@ -23,6 +23,10 @@ ImagesetEntry::ImagesetEntry(ImagesetVisualMode& visualMode)
     transparencyBackground->setFlags(ItemStacksBehindParent);
     transparencyBackground->setBrush(Utils::getCheckerboardBrush());
     transparencyBackground->setPen(QPen(QColor(Qt::transparent)));
+    connect(qobject_cast<Application*>(qApp), &Application::themeChanged, this, [this]()
+    {
+        transparencyBackground->setBrush(Utils::getCheckerboardBrush());
+    });
 }
 
 ImagesetEntry::~ImagesetEntry()

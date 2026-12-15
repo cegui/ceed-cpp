@@ -70,13 +70,17 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
     }
 
     setDragMode(RubberBandDrag);
-    setBackgroundBrush(QBrush(Qt::lightGray));
+    Application* app = qobject_cast<Application*>(qApp);
+    auto updateBackgroundBrush = [this, app]()
+    {
+        setBackgroundBrush(QBrush((app && app->isDarkTheme()) ? QColor(43, 43, 43) : QColor(Qt::lightGray)));
+    };
+    updateBackgroundBrush();
+    connect(app, &Application::themeChanged, this, updateBackgroundBrush);
 
     connect(scene(), &QGraphicsScene::selectionChanged, this, &ImagesetVisualMode::slot_selectionChanged);
 
     dockWidget = new ImagesetEditorDockWidget(*this);
-
-    Application* app = qobject_cast<Application*>(qApp);
 
     editOffsetsAction = app->getAction("imageset/edit_offsets");
     cycleOverlappingAction = app->getAction("imageset/cycle_overlapping");
