@@ -300,6 +300,20 @@ QToolBar* MainWindow::getToolbar(const QString& name) const
     return findChild<QToolBar*>(name + " toolbar");
 }
 
+void MainWindow::saveEditorWorkspace(const QString& editorType)
+{
+    auto&& settings = qobject_cast<Application*>(qApp)->getSettings()->getQSettings();
+    settings->setValue("workspace/" + editorType, saveState());
+}
+
+void MainWindow::restoreEditorWorkspace(const QString& editorType)
+{
+    auto&& settings = qobject_cast<Application*>(qApp)->getSettings()->getQSettings();
+    const QString key = "workspace/" + editorType;
+    if (settings->contains(key))
+        restoreState(settings->value(key).toByteArray());
+}
+
 void MainWindow::setStatusMessage(const QString& msg)
 {
     _statusBarLabel->setText(msg);
