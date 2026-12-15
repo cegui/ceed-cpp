@@ -195,6 +195,11 @@ void LayoutVisualMode::rebuildEditorMenu(QMenu* editorMenu)
     editorMenu->addAction(actionSnapGrid);
     editorMenu->addAction(actionAbsoluteMode);
     editorMenu->addAction(actionAbsoluteIntegerMode);
+    if (auto app = qobject_cast<Application*>(qApp))
+    {
+        editorMenu->addAction(app->getAction("layout/show_anchors"));
+        editorMenu->addAction(app->getAction("layout/show_lc_handles"));
+    }
     editorMenu->addSeparator();
     editorMenu->addAction(actionNormalizePosition);
     editorMenu->addAction(actionNormalizeSize);
