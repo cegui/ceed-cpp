@@ -3,9 +3,12 @@
 #include "src/cegui/CEGUIManager.h"
 #include "src/cegui/CEGUIProject.h"
 #include "src/ui/MainWindow.h"
+#include "src/Application.h"
+#include "src/util/Settings.h"
 #include "src/util/Utils.h"
 #include "src/editors/EditorBase.h"
 #include <qaction.h>
+#include <qclipboard.h>
 #include <qmenu.h>
 #include <qevent.h>
 
@@ -38,13 +41,25 @@ void FileSystemBrowser::setupContextMenu()
 {
     setContextMenuPolicy(Qt::DefaultContextMenu);
 
-    QAction* actionOpenContainingFolder = new QAction(this);
-    actionOpenContainingFolder->setText("Open Containing Folder");
+    actionCopyName = new QAction("Copy Name", this);
+    connect(actionCopyName, &QAction::triggered, this, &FileSystemBrowser::copyNameForSelection);
+
+    actionCopyRelativePath = new QAction("Copy Relative Path", this);
+    connect(actionCopyRelativePath, &QAction::triggered, this, &FileSystemBrowser::copyRelativePathForSelection);
+
+    actionCopyFullPath = new QAction("Copy Full Path", this);
+    connect(actionCopyFullPath, &QAction::triggered, this, &FileSystemBrowser::copyFullPathForSelection);
+
+    actionOpenContainingFolder = new QAction("Open Containing Folder", this);
     actionOpenContainingFolder->setToolTip("Opens a file folder in an OS file manager");
     actionOpenContainingFolder->setStatusTip("Opens a file folder in an OS file manager");
     connect(actionOpenContainingFolder, &QAction::triggered, this, &FileSystemBrowser::openContainingFolderForSelection);
 
     contextMenu = new QMenu(this);
+    contextMenu->addAction(actionCopyName);
+    contextMenu->addAction(actionCopyRelativePath);
+    contextMenu->addAction(actionCopyFullPath);
+    contextMenu->addSeparator();
     contextMenu->addAction(actionOpenContainingFolder);
 }
 
@@ -52,7 +67,52 @@ void FileSystemBrowser::contextMenuEvent(QContextMenuEvent* event)
 {
     if (!contextMenu) return;
 
+    const bool hasSelection = !ui->view->selectionModel()->selectedIndexes().empty();
+    actionCopyName->setEnabled(hasSelection);
+    actionCopyRelativePath->setEnabled(hasSelection && CEGUIManager::Instance().isProjectLoaded());
+    actionCopyFullPath->setEnabled(hasSelection);
+    actionOpenContainingFolder->setEnabled(hasSelection);
+
     contextMenu->exec(event->globalPos());
+}
+
+void FileSystemBrowser::copyNameForSelection()
+{
+    QStringList names;
+    for (const auto& modelIndex : ui->view->selectionModel()->selectedIndexes())
+        names.append(modelIndex.data().toString());
+    if (!names.isEmpty())
+        QApplication::clipboard()->setText(names.join('\n'));
+}
+
+void FileSystemBrowser::copyRelativePathForSelection()
+{
+    auto* project = CEGUIManager::Instance().getCurrentProject();
+    if (!project) return;
+
+    QStringList paths;
+    for (const auto& modelIndex : ui->view->selectionModel()->selectedIndexes())
+    {
+        const QString absolutePath = QDir::cleanPath(QDir(directory).filePath(modelIndex.data().toString()));
+        paths.append(QDir::cleanPath(project->getRelativePathOf(absolutePath)));
+    }
+    if (!paths.isEmpty())
+        QApplication::clipboard()->setText(paths.join('\n'));
+}
+
+void FileSystemBrowser::copyFullPathForSelection()
+{
+    const bool nativeSeparators = qobject_cast<Application*>(qApp)->getSettings()->getEntryValue("global/app/copy_path_os_separators").toBool();
+    QStringList paths;
+    for (const auto& modelIndex : ui->view->selectionModel()->selectedIndexes())
+    {
+        QString absolutePath = QDir::cleanPath(QDir(directory).filePath(modelIndex.data().toString()));
+        if (nativeSeparators)
+            absolutePath = QDir::toNativeSeparators(absolutePath);
+        paths.append(absolutePath);
+    }
+    if (!paths.isEmpty())
+        QApplication::clipboard()->setText(paths.join('\n'));
 }
 
 void FileSystemBrowser::openContainingFolderForSelection()
