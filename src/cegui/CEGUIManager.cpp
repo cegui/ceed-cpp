@@ -68,6 +68,10 @@ CEGUIManager::CEGUIManager()
     _listItemModel.addItem("item 2");
     _listItemModel.addItem("item 3");
     _listItemModel.addItem("item 4");
+
+    // Preview images contain the theme dependent checkerboard
+    if (auto app = qobject_cast<Application*>(qApp))
+        QObject::connect(app, &Application::themeChanged, app, [this]() { _widgetPreviewCache.clear(); });
 }
 
 CEGUIManager::~CEGUIManager()
