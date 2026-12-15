@@ -7,6 +7,9 @@
 #include <CEGUI/System.h>
 #include <CEGUI/GUIContext.h>
 #include <CEGUI/FontManager.h>
+#include <CEGUI/Logger.h>
+#include "src/cegui/CEGUIUtils.h"
+#include "src/ui/MainWindow.h"
 #include <qdatetime.h>
 #include <qgraphicsitem.h>
 #include <qgraphicssceneevent.h>
@@ -103,11 +106,32 @@ void CEGUIGraphicsScene::drawCEGUIContextOffscreen()
 
     // Inject the time passed since the last render all at once
     const float deltaSeconds = static_cast<float>(lastDelta) / 1000.f;
-    CEGUI::System::getSingleton().injectTimePulse(deltaSeconds);
-    ceguiContext->injectTimePulse(deltaSeconds);
+    try
+    {
+        CEGUI::System::getSingleton().injectTimePulse(deltaSeconds);
+        ceguiContext->injectTimePulse(deltaSeconds);
+        _lastTimePulseError.clear();
+    }
+    catch (const std::exception& e)
+    {
+        reportRenderingError(e.what(), _lastTimePulseError);
+    }
 
     drawCEGUIContextInternal();
     CEGUIManager::Instance().doneOpenGLContextCurrent();
+}
+
+// CEGUI may throw from updates and drawing, e.g. lazily parsed text with an unknown [image='...'] tag
+// An exception should never leave a Qt paint event. A repeated error is reported only once.
+void CEGUIGraphicsScene::reportRenderingError(const QString& message, QString& lastError)
+{
+    if (message == lastError) return;
+    lastError = message;
+
+    if (auto logger = CEGUI::Logger::getSingletonPtr())
+        logger->logEvent("CEED rendering error: " + CEGUIUtils::qStringToString(message), CEGUI::LoggingLevel::Error);
+    if (auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow())
+        mainWindow->setStatusMessage("CEGUI error: " + message);
 }
 
 QImage CEGUIGraphicsScene::getCEGUIScreenshot()
@@ -230,7 +254,15 @@ void CEGUIGraphicsScene::drawCEGUIContextInternal()
 
         auto renderer = CEGUI::System::getSingleton().getRenderer();
         renderer->beginRendering();
-        ceguiContext->draw();
+        try
+        {
+            ceguiContext->draw();
+            _lastRenderingError.clear();
+        }
+        catch (const std::exception& e)
+        {
+            reportRenderingError(e.what(), _lastRenderingError);
+        }
         renderer->endRendering();
 
         _fbo->release();
