@@ -8,6 +8,7 @@
 #include "src/editors/layout/LayoutEditor.h"
 #include "src/editors/looknfeel/LookNFeelEditor.h"
 #include "src/ui/dialogs/UpdateDialog.h"
+#include "src/cegui/CEGUIManager.h"
 #include <qsplashscreen.h>
 #include <qsettings.h>
 #include <qdir.h>
@@ -122,6 +123,10 @@ Application::Application(int& argc, char** argv)
 Application::~Application()
 {
     delete _mainWindow;
+
+    // CEGUIManager is a static singleton destroyed after main() returns, too late for OpenGL cleanup
+    CEGUIManager::Instance().shutdown();
+
     delete _settings;
     delete _cmdLine;
 }
