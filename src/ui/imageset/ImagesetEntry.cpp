@@ -10,6 +10,7 @@
 #include "qdir.h"
 #include "qdom.h"
 #include "qpen.h"
+#include <qxmlstream.h>
 
 ImagesetEntry::ImagesetEntry(ImagesetVisualMode& visualMode)
     : QObject(&visualMode)
@@ -56,24 +57,20 @@ void ImagesetEntry::loadFromElement(const QDomElement& xml)
     }
 }
 
-void ImagesetEntry::saveToElement(QDomElement& xml)
+void ImagesetEntry::saveToXml(QXmlStreamWriter& xml)
 {
-    xml.setTagName("Imageset");
-    xml.setAttribute("version", "2");
+    xml.writeStartElement("Imageset");
+    xml.writeAttribute("version", "2");
+    xml.writeAttribute("name", _name);
+    xml.writeAttribute("imagefile", QDir::cleanPath(QFileInfo(_visualMode.getEditor().getFilePath()).dir().relativeFilePath(_imageAbsPath)));
+    xml.writeAttribute("nativeHorzRes", QString::number(nativeHorzRes));
+    xml.writeAttribute("nativeVertRes", QString::number(nativeVertRes));
+    xml.writeAttribute("autoScaled", autoScaled);
 
-    xml.setAttribute("name", _name);
-    xml.setAttribute("imagefile", QDir::cleanPath(QFileInfo(_visualMode.getEditor().getFilePath()).dir().relativeFilePath(_imageAbsPath)));
+    for (const auto& image : imageEntries)
+        image->saveToXml(xml);
 
-    xml.setAttribute("nativeHorzRes", QString::number(nativeHorzRes));
-    xml.setAttribute("nativeVertRes", QString::number(nativeVertRes));
-    xml.setAttribute("autoScaled", autoScaled);
-
-    for (auto& image : imageEntries)
-    {
-        auto xmlImage = xml.ownerDocument().createElement("Image");
-        image->saveToElement(xmlImage);
-        xml.appendChild(xmlImage);
-    }
+    xml.writeEndElement();
 }
 
 ImageEntry*ImagesetEntry::createImageEntry()
