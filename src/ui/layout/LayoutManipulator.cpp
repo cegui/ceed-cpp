@@ -47,7 +47,8 @@ LayoutManipulator::LayoutManipulator(LayoutVisualMode& visualMode, QGraphicsItem
     if (isLayoutContainer())
         _lcHandle = new LayoutContainerHandle(*this);
 
-    QObject::connect(_visualMode.getAbsoluteModeAction(), &QAction::toggled, [this]
+    // The action is application-wide and outlives manipulators (they are recreated on edits), disconnected in the destructor
+    _absoluteModeConnection = QObject::connect(_visualMode.getAbsoluteModeAction(), &QAction::toggled, [this]
     {
         // Immediately update if possible
         if (_resizeInProgress)
@@ -61,6 +62,7 @@ LayoutManipulator::LayoutManipulator(LayoutVisualMode& visualMode, QGraphicsItem
 
 LayoutManipulator::~LayoutManipulator()
 {
+    QObject::disconnect(_absoluteModeConnection);
 }
 
 LayoutManipulator* LayoutManipulator::createChildManipulator(CEGUI::Window* childWidget)
