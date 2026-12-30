@@ -842,12 +842,12 @@ void CEGUIManipulator::getChildManipulators(std::vector<CEGUIManipulator*>& outL
 }
 
 // Retrieves a manipulator relative to this manipulator by given widget path
-CEGUIManipulator* CEGUIManipulator::getManipulatorByPath(QStringRef widgetPath) const
+CEGUIManipulator* CEGUIManipulator::getManipulatorByPath(QStringView widgetPath) const
 {
     if (widgetPath.isEmpty()) return const_cast<CEGUIManipulator*>(this);
-    int sepPos = widgetPath.indexOf('/');
-    QStringRef baseName = (sepPos < 0) ? widgetPath : widgetPath.left(sepPos);
-    QStringRef remainder = (sepPos < 0) ? QStringRef() : widgetPath.mid(sepPos + 1);
+    auto sepPos = widgetPath.indexOf('/');
+    QStringView baseName = (sepPos < 0) ? widgetPath : widgetPath.left(sepPos);
+    QStringView remainder = (sepPos < 0) ? QStringView() : widgetPath.mid(sepPos + 1);
 
     // Some widgets store their children in auto container, but CEED treats them as
     // immediate children. Autocontainer therefore is skipped here.
@@ -860,7 +860,7 @@ CEGUIManipulator* CEGUIManipulator::getManipulatorByPath(QStringRef widgetPath) 
         if (remainder.isEmpty()) return const_cast<CEGUIManipulator*>(this);
         sepPos = remainder.indexOf('/');
         baseName = (sepPos < 0) ? remainder : remainder.left(sepPos);
-        remainder = (sepPos < 0) ? QStringRef() : remainder.mid(sepPos + 1);
+        remainder = (sepPos < 0) ? QStringView() : remainder.mid(sepPos + 1);
     }
 
     for (QGraphicsItem* item : childItems())

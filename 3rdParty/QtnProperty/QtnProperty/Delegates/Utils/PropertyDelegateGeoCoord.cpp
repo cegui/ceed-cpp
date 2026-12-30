@@ -20,6 +20,7 @@ limitations under the License.
 #include "QtnProperty/Delegates/Utils/PropertyEditorHandler.h"
 #include "QtnProperty/PropertyDelegateAttrs.h"
 #include "QtnProperty/Delegates/Utils/PropertyEditorAux.h"
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 #include <QLineEdit>
 
@@ -68,11 +69,11 @@ QString val2strGeoCoord(const double c)
 
 double str2valGeoCoord(const QString &strVal)
 {
-	static const QRegExp parserDeg(
+	static const QtnRegExp parserDeg(
 		QString::fromUtf8(".*(\\d+)°.*"), Qt::CaseInsensitive);
-	static const QRegExp parserMin(".*(\\d+)\'.*", Qt::CaseInsensitive);
-	static const QRegExp parserSec(".*(\\d+\\.?\\d*)\".*", Qt::CaseInsensitive);
-	static const QRegExp parserSign("^(-).*", Qt::CaseInsensitive);
+	static const QtnRegExp parserMin(".*(\\d+)\'.*", Qt::CaseInsensitive);
+	static const QtnRegExp parserSec(".*(\\d+\\.?\\d*)\".*", Qt::CaseInsensitive);
+	static const QtnRegExp parserSign("^(-).*", Qt::CaseInsensitive);
 
 	QString str = strVal;
 	str.remove(" ");

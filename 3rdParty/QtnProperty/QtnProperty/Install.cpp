@@ -154,7 +154,9 @@ static void qtnRegisterDefaultMetaPropertyFactory()
 
 bool qtnPropertyRegister()
 {
+#ifndef QTN_NO_TRANSLATIONS
 	Q_INIT_RESOURCE(QtnProperty);
+#endif
 
 	qRegisterMetaType<QtnPropertyChangeReason>();
 	qRegisterMetaType<QtnPropertyBase *>();

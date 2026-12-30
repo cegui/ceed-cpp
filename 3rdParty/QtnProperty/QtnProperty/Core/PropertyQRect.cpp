@@ -18,6 +18,7 @@ limitations under the License.
 #include "PropertyQRect.h"
 
 #include "PropertyQSize.h"
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 QtnProperty *QtnPropertyQRectBase::createLeftProperty(bool move)
 {
@@ -82,9 +83,9 @@ QtnPropertyQRectBase::QtnPropertyQRectBase(QObject *parent)
 bool QtnPropertyQRectBase::fromStrImpl(
 	const QString &str, QtnPropertyChangeReason reason)
 {
-	static QRegExp parserRect(
+	static QtnRegExp parserRect(
 		"^\\s*QRect\\s*\\(([^\\)]+)\\)\\s*$", Qt::CaseInsensitive);
-	static QRegExp parserParams(
+	static QtnRegExp parserParams(
 		"^\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*$",
 		Qt::CaseInsensitive);
 

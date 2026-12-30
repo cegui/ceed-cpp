@@ -6,6 +6,7 @@
 #include "src/util/Settings.h"
 #include <CEGUI/CoordConverter.h>
 #include <CEGUI/Window.h>
+#include <qactiongroup.h>
 
 AnchorPopupMenu::AnchorPopupMenu(LayoutScene& scene, QWidget* parent)
     : QWidget(parent)

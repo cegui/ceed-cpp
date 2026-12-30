@@ -137,9 +137,9 @@ void CEGUIWidget::onResolutionTextChanged()
 
         // Clamp both to 1 - 4096, should suit 99% of all cases
         bool ok = false;
-        width = std::max(1, std::min(4096, text.leftRef(sepPos).toInt(&ok)));
+        width = std::max(1, std::min(4096, QStringView(text).left(sepPos).toInt(&ok)));
         if (!ok) return;
-        height = std::max(1, std::min(4096, text.midRef(sepPos + 1).toInt(&ok)));
+        height = std::max(1, std::min(4096, QStringView(text).mid(sepPos + 1).toInt(&ok)));
         if (!ok) return;
 
         if (scene &&

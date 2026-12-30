@@ -32,22 +32,14 @@ protected:
     bool fromActualValue(ValueType actualValue, BaseValueTypeStore& baseValue) const override
     {
         // TODO: support extracting a 2D angle from quaternion rotated not along Z
-#ifdef GLM_FORCE_RADIANS
         baseValue = normalizeAngle(glm::degrees(glm::angle(actualValue)));
-#else
-        baseValue = normalizeAngle(glm::angle(actualValue));
-#endif
         return true;
     }
 
     bool toActualValue(ValueTypeStore& actualValue, BaseValueType baseValue) const override
     {
         // Z axis goes through the screen, 2D objects are rotated around it
-#ifdef GLM_FORCE_RADIANS
-        actualValue = glm::angleAxis(glm::radians(normalizeAngle(baseValue)), 0.f, 0.f, 1.f);
-#else
-        actualValue = glm::angleAxis(normalizeAngle(baseValue), 0.f, 0.f, 1.f);
-#endif
+        actualValue = glm::angleAxis(glm::radians(normalizeAngle(baseValue)), glm::vec3(0.f, 0.f, 1.f));
         return true;
     }
 

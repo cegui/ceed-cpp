@@ -11,6 +11,8 @@
 #include "src/cegui/CEGUIUtils.h"
 #include "src/ui/MainWindow.h"
 #include <qdatetime.h>
+#include <qcoreapplication.h>
+#include <qevent.h>
 #include <qgraphicsitem.h>
 #include <qgraphicssceneevent.h>
 #include <qopenglcontext.h>
@@ -52,6 +54,9 @@ CEGUIGraphicsScene::CEGUIGraphicsScene(QObject* parent, float width, float heigh
     auto renderer = static_cast<CEGUI::OpenGLRendererBase*>(CEGUI::System::getSingleton().getRenderer());
     auto renderTarget = new CEGUI::OpenGLViewportTarget(*renderer, CEGUI::Rectf(0.f, 0.f, contextWidth, contextHeight));
     ceguiContext = &CEGUI::System::getSingleton().createGUIContext(*renderTarget);
+
+    // Finish the pending scene update now, because Qt 6 asserts if it is still pending in a hidden view
+    QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
 }
 
 CEGUIGraphicsScene::~CEGUIGraphicsScene()
@@ -184,7 +189,7 @@ bool CEGUIGraphicsScene::ensureDefaultFontExists()
         const auto dstFontPath = currentProject->getResourceFilePath("DejaVuSans.ttf", "fonts");
         if (!QFileInfo(dstFontPath).exists())
         {
-            const auto srcFontPath = QDir::current().filePath("data/fonts/DejaVuSans.ttf");
+            const auto srcFontPath = QDir(qApp->applicationDirPath()).filePath("data/fonts/DejaVuSans.ttf");
             if (!QFile(srcFontPath).copy(dstFontPath)) return false;
         }
 

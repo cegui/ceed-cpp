@@ -427,7 +427,7 @@ bool SettingCategoryWidget::eventFilter(QObject* watched, QEvent* event)
 {
     if (event->type() == QEvent::Wheel)
     {
-        if (static_cast<QWheelEvent*>(event)->delta() < 0)
+        if (static_cast<QWheelEvent*>(event)->angleDelta().y() < 0)
             verticalScrollBar()->triggerAction(QAbstractSlider::SliderSingleStepAdd);
         else
             verticalScrollBar()->triggerAction(QAbstractSlider::SliderSingleStepSub);

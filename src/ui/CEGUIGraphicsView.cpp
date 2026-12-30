@@ -28,7 +28,7 @@ CEGUIGraphicsView::CEGUIGraphicsView(QWidget *parent) :
     //setViewport(new QOpenGLWidget());
     setViewportUpdateMode(FullViewportUpdate);
 
-    setOptimizationFlags(DontClipPainter | DontAdjustForAntialiasing);
+    setOptimizationFlags(DontAdjustForAntialiasing);
 
     // Prepare to receive input
     setMouseTracking(true);
@@ -107,7 +107,8 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF& rect)
     auto gl = currContext->functions();
     gl->glEnable(GL_BLEND);
     gl->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    gl->glViewport(0, 0, viewport()->width(), viewport()->height());
+    const qreal dpr = viewport()->devicePixelRatioF();
+    gl->glViewport(0, 0, qRound(viewport()->width() * dpr), qRound(viewport()->height() * dpr));
 
     if (QOpenGLFramebufferObject* fbo = ceguiScene->getOffscreenBuffer())
     {
@@ -132,11 +133,10 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF& rect)
 
         // Direct call to update() from inside here doesn't seem to work, so we schedule a
         // timer signal even if the time of the next frame has come.
-        QTimer::singleShot(msecLeft, [this]()
+        QTimer::singleShot(msecLeft, this, [this]()
         {
-            update();
-            if (scene())
-                scene()->update();
+            // Don't update the scene here, Qt 6 asserts if that is still pending in a hidden tab
+            viewport()->update();
         });
     }
 }
@@ -158,7 +158,7 @@ void CEGUIGraphicsView::updateCheckerboardBrush()
 
     checkerboardBrush = Utils::getCheckerboardBrush(checkerWidth, checkerHeight, checkerFirstColour, checkerSecondColour);
 
-    if (scene()) scene()->update();
+    viewport()->update();
 }
 
 void CEGUIGraphicsView::wheelEvent(QWheelEvent* event)

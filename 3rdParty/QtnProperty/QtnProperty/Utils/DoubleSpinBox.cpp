@@ -28,9 +28,10 @@ QString QtnDoubleSpinBox::textFromValue(double val) const
 
 QValidator::State QtnDoubleSpinBox::validate(QString& text, int& pos) const
 {
+	const QString decimalPoint = locale().decimalPoint();
 	for (auto& chr : text)
 		if (chr == QLatin1Char('.') || chr == QLatin1Char(','))
-			chr = locale().decimalPoint();
+			chr = decimalPoint.at(0);
 	return QDoubleSpinBox::validate(text, pos);
 }
 

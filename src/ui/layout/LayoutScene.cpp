@@ -347,17 +347,11 @@ LayoutManipulator* LayoutScene::getManipulatorByPath(const QString& widgetPath) 
 {
     if (!_rootManipulator || widgetPath.isEmpty()) return nullptr;
 
-    auto sepPos = widgetPath.indexOf('/');
-    if (sepPos < 0)
-    {
-        assert(widgetPath == _rootManipulator->getWidgetName());
-        return _rootManipulator;
-    }
-    else
-    {
-        assert(widgetPath.leftRef(sepPos) == _rootManipulator->getWidgetName());
-        return dynamic_cast<LayoutManipulator*>(_rootManipulator->getManipulatorByPath(widgetPath.mid(sepPos + 1)));
-    }
+    // The root is not compared by name, because it can change when the layout is reloaded from code
+    const auto sepPos = widgetPath.indexOf('/');
+    if (sepPos < 0) return _rootManipulator;
+
+    return dynamic_cast<LayoutManipulator*>(_rootManipulator->getManipulatorByPath(widgetPath.mid(sepPos + 1)));
 }
 
 bool LayoutScene::deleteWidgetByPath(const QString& widgetPath)

@@ -108,7 +108,7 @@ qreal NumericValueItem::textToValue(bool* ok) const
     }
 
     QLocale locale;
-    const QChar decimalPt = locale.decimalPoint();
+    const QString decimalPt = locale.decimalPoint();
 
     text.replace('.', decimalPt);
     text.replace(',', decimalPt);

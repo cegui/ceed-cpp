@@ -1,5 +1,5 @@
 
-QT += core gui widgets script
+QT += core gui widgets
 
 SOURCES +=\
     $$PWD/PropertyBase.cpp \
@@ -84,6 +84,7 @@ SOURCES +=\
     $$PWD/Delegates/GUI/PropertyDelegateQVector3D.cpp
 
 HEADERS +=\
+    $$PWD/Utils/QtnRegExp.h \
     $$PWD/PropertyBase.h \
     $$PWD/Property.h\
     $$PWD/PropertySet.h\
@@ -179,9 +180,14 @@ TRANSLATIONS += \
     $$PWD/Translations/en.ts \
     $$PWD/Translations/ru.ts
 
-for(tr, TRANSLATIONS):system($$[QT_INSTALL_BINS]/lrelease $${tr})
-
-RESOURCES += $$PWD/QtnProperty.qrc
+QTN_LRELEASE = $$[QT_INSTALL_BINS]/lrelease
+win32: QTN_LRELEASE = $${QTN_LRELEASE}.exe
+exists($$QTN_LRELEASE) {
+    for(tr, TRANSLATIONS):system($$shell_quote($$shell_path($$QTN_LRELEASE)) $$shell_quote($$shell_path($${tr})))
+    RESOURCES += $$PWD/QtnProperty.qrc
+} else {
+    DEFINES += QTN_NO_TRANSLATIONS
+}
 
 FORMS += \
     $$PWD/CustomPropertyEditorDialog.ui \

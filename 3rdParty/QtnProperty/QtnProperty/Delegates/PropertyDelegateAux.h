@@ -284,7 +284,8 @@ void fixMinMaxVariant(QVariant &minv, QVariant &maxv)
 		}
 	}
 
-	if (minv.isValid() && maxv.isValid() && maxv < minv)
+	if (minv.isValid() && maxv.isValid() &&
+		QVariant::compare(maxv, minv) == QPartialOrdering::Less)
 	{
 		minv = QVariant();
 		maxv = QVariant();

@@ -8,6 +8,7 @@
 #include <CEGUI/Window.h>
 #include <qmimedata.h>
 #include <qmessagebox.h>
+#include <qiodevice.h>
 
 WidgetHierarchyTreeModel::WidgetHierarchyTreeModel(LayoutVisualMode& visualMode)
     : _visualMode(visualMode)

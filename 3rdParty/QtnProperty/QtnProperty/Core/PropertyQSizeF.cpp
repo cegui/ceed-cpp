@@ -18,6 +18,7 @@ limitations under the License.
 #include "PropertyQSizeF.h"
 
 #include "PropertyQSize.h"
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 QtnPropertyQSizeFBase::QtnPropertyQSizeFBase(QObject *parent)
 	: ParentClass(parent)
@@ -41,7 +42,7 @@ QtnProperty *QtnPropertyQSizeFBase::createHeightProperty()
 bool QtnPropertyQSizeFBase::fromStrImpl(
 	const QString &str, QtnPropertyChangeReason reason)
 {
-	static QRegExp parserSize(
+	static QtnRegExp parserSize(
 		"^\\s*QSizeF\\s*\\(([^\\)]+)\\)\\s*$", Qt::CaseInsensitive);
 
 	if (!parserSize.exactMatch(str))
@@ -52,7 +53,7 @@ bool QtnPropertyQSizeFBase::fromStrImpl(
 	if (params.size() != 2)
 		return false;
 
-	static QRegExp parserParams(
+	static QtnRegExp parserParams(
 		"^\\s*(\\-?\\d+(\\.\\d{0,})?)\\s*,\\s*(\\-?\\d+(\\.\\d{0,})?)\\s*$",
 		Qt::CaseInsensitive);
 

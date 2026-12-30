@@ -269,8 +269,8 @@ void CEGUIProject::setDefaultResolution(const QString& string)
 {
     auto sepPos = string.indexOf('x');
     if (sepPos < 0) return;
-    defaultResolution.setWidth(string.leftRef(sepPos).toInt());
-    defaultResolution.setHeight(string.midRef(sepPos + 1).toInt());
+    defaultResolution.setWidth(QStringView(string).left(sepPos).toInt());
+    defaultResolution.setHeight(QStringView(string).mid(sepPos + 1).toInt());
 }
 
 QString CEGUIProject::getDefaultResolutionString() const

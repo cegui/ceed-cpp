@@ -177,7 +177,7 @@ protected:
 
 	virtual bool toVariantImpl(QVariant &var) const override
 	{
-		var.setValue<ValueTypeStore>(value());
+		var = QVariant::fromValue<ValueTypeStore>(value());
 		return var.isValid();
 	}
 

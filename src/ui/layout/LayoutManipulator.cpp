@@ -18,6 +18,7 @@
 #include "qmessagebox.h"
 #include <qdrag.h>
 #include <qtimer.h>
+#include <qiodevice.h>
 
 void LayoutManipulator::removeNestedManipulators(std::set<LayoutManipulator*>& manipulators)
 {

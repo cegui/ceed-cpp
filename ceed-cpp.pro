@@ -4,9 +4,9 @@
 #
 #-------------------------------------------------
 
-QT       += core gui xml network
+QT       += core gui widgets opengl openglwidgets xml network
 
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+!versionAtLeast(QT_VERSION, 6.2.0): error("CEED requires Qt 6.2 or newer")
 
 TARGET = ceed
 TEMPLATE = app
@@ -26,7 +26,7 @@ include(3rdParty/QtnProperty/QtnProperty/QtnProperty.pri)
 include(3rdParty/zlib/zlib.pri)
 include(3rdParty/minizip-ng/minizip-ng.pri)
 
-CONFIG += c++11
+CONFIG += c++17
 
 SOURCES += \
     src/cegui/CEGUIUtils.cpp \
@@ -124,7 +124,6 @@ SOURCES += \
     src/ui/layout/WidgetHierarchyItem.cpp
 
 HEADERS += \
-    src/QtStdHash.h \
     src/cegui/CEGUIUtils.h \
     src/cegui/QtnProperty2DRotation.h \
     src/cegui/QtnPropertyColour.h \
@@ -257,12 +256,18 @@ INCLUDEPATH += $$PWD/3rdParty/QtnProperty/QtnProperty
 INCLUDEPATH += $$PWD/3rdParty/CEGUI/include $$PWD/3rdParty/CEGUI/dependencies/include
 CONFIG(debug, debug|release) {
     CEGUI_BIN_DIR = $$PWD/3rdParty/CEGUI/bin/debug
-    LIBS += -lCEGUIBase-9999_d -lCEGUIOpenGLRenderer-9999_d
+    win32: LIBS += -lCEGUIBase-9999_d -lCEGUIOpenGLRenderer-9999_d
+    else: LIBS += -lCEGUIBase-9999 -lCEGUIOpenGLRenderer-9999
 } else {
     CEGUI_BIN_DIR = $$PWD/3rdParty/CEGUI/bin/release
     LIBS += -lCEGUIBase-9999 -lCEGUIOpenGLRenderer-9999
 }
 LIBS += -L"$$PWD/3rdParty/CEGUI/lib" -L"$$CEGUI_BIN_DIR" # Bin is for DLL searching when debugging
+
+unix {
+    CONFIG += link_pkgconfig
+    PKGCONFIG += freetype2
+}
 
 # WinAPI: CoCreateInstance, INetworkListManager
 
@@ -283,7 +288,7 @@ QMAKE_TARGET_COMPANY = "CEGUI team, Vladimir 'Niello' Orlov"
 QMAKE_TARGET_COPYRIGHT = "(c) 2019-2021, CEGUI team, Vladimir 'Niello' Orlov"
 QMAKE_TARGET_PRODUCT = "CEED"
 QMAKE_TARGET_DESCRIPTION = "CEGUI unified editor (CEED)"
-VERSION = 1.1.2
+VERSION = 1.2.0
 
 DESTDIR = $$OUT_PWD/bin
 
@@ -293,41 +298,56 @@ CONFIG(debug, debug|release) {
 }
 
 # --no-plugins + static linking?
-# https://doc.qt.io/qt-5/deployment-plugins.html
-# https://doc.qt.io/qt-5/plugins-howto.html#static-plugins
-win32: DEPLOY_COMMAND = $$shell_quote($$shell_path($$[QT_INSTALL_BINS]/windeployqt)) --no-quick-import --no-translations --no-system-d3d-compiler --no-compiler-runtime --no-angle --no-webkit2 --no-opengl-sw --no-svg
+# https://doc.qt.io/qt-6/deployment-plugins.html
+# https://doc.qt.io/qt-6/plugins-howto.html#static-plugins
+win32: DEPLOY_COMMAND = $$shell_quote($$shell_path($$[QT_INSTALL_BINS]/windeployqt)) --no-quick-import --no-translations --no-system-d3d-compiler --no-compiler-runtime --no-opengl-sw
 macx: DEPLOY_COMMAND = $$shell_quote($$shell_path($$[QT_INSTALL_BINS]/macdeployqt))
 
-DEPLOY_TARGET = $$shell_quote($$shell_path($$DESTDIR))
+# windeployqt deploys only one configuration if it gets a folder with both executables
+win32: DEPLOY_TARGET = $$shell_quote($$shell_path($$DESTDIR/$${TARGET}.exe))
+else: DEPLOY_TARGET = $$shell_quote($$shell_path($$DESTDIR))
 
 !isEmpty(DEPLOY_COMMAND): QMAKE_POST_LINK += $$DEPLOY_COMMAND $$DEPLOY_TARGET$$escape_expand(\n\t)
 
-fonts.path = $$DESTDIR/data/fonts
-fonts.files = $$PWD/data/fonts/*
-INSTALLS += fonts
-
-doc.path = $$DESTDIR/doc
-doc.files = $$PWD/data/doc/*.pdf
-INSTALLS += doc
-
-images.path = $$DESTDIR/data/images
-images.files = $$PWD/data/icons/ceed.png
-INSTALLS += images
-
-misc.path = $$DESTDIR/data/misc
-misc.files = $$PWD/data/misc/*
-INSTALLS += misc
-
 win32 {
-    cegui_dlls.path = $$DESTDIR
-    cegui_dlls.files = $$CEGUI_BIN_DIR/*.dll
-    ssl_dlls.path = $$DESTDIR
-    ssl_dlls.files = $$PWD/3rdParty/OpenSSL/*.dll
-    INSTALLS += cegui_dlls ssl_dlls
-    win32-msvc* {
-        QMAKE_POST_LINK += $$quote(nmake install$$escape_expand(\n\t))
-    } else:win32-g++ {
-        QMAKE_POST_LINK += $$quote(mingw32-make install$$escape_expand(\n\t))
+    # Paths are always quoted, because cmd's copy command treats an unquoted '+' as file concatenation.
+    defineReplace(ceedMkdir) {
+        return($$sprintf($$QMAKE_MKDIR_CMD, \"$$shell_path($$1)\")$$escape_expand(\n\t))
     }
-}
+    defineReplace(ceedCopy) {
+        return($$QMAKE_COPY \"$$shell_path($$1)\" \"$$shell_path($$2)\"$$escape_expand(\n\t))
+    }
 
+    QMAKE_POST_LINK += $$ceedCopy($$CEGUI_BIN_DIR/*.dll, $$DESTDIR)
+    QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/data/fonts) $$ceedCopy($$PWD/data/fonts/*, $$DESTDIR/data/fonts)
+    QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/data/misc) $$ceedCopy($$PWD/data/misc/*, $$DESTDIR/data/misc)
+    QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/data/images) $$ceedCopy($$PWD/data/icons/ceed.png, $$DESTDIR/data/images)
+    QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/doc) $$ceedCopy($$PWD/data/doc/*.pdf, $$DESTDIR/doc)
+} else:unix:!macx {
+    # RPATH instead of RUNPATH, because only RPATH is also used for the modules that CEGUI loads.
+    QMAKE_LFLAGS += "-Wl,--disable-new-dtags,-rpath,\'\$$ORIGIN\'"
+
+    CEGUI_SHARED_LIBS = $$files($$CEGUI_BIN_DIR/*.so*)
+    !isEmpty(CEGUI_SHARED_LIBS): QMAKE_POST_LINK += cp -Pf \"$$CEGUI_BIN_DIR/\"*.so* \"$$DESTDIR\"$$escape_expand(\n\t)
+
+    QMAKE_POST_LINK += mkdir -p \"$$DESTDIR/data/images\" \"$$DESTDIR/doc\"$$escape_expand(\n\t)
+    QMAKE_POST_LINK += cp -Rf \"$$PWD/data/fonts\" \"$$PWD/data/misc\" \"$$DESTDIR/data\"$$escape_expand(\n\t)
+    QMAKE_POST_LINK += cp -f \"$$PWD/data/icons/ceed.png\" \"$$DESTDIR/data/images\"$$escape_expand(\n\t)
+    QMAKE_POST_LINK += cp -f \"$$PWD/data/doc/\"*.pdf \"$$DESTDIR/doc\"$$escape_expand(\n\t)
+} else {
+    fonts.path = $$DESTDIR/data/fonts
+    fonts.files = $$PWD/data/fonts/*
+    INSTALLS += fonts
+
+    doc.path = $$DESTDIR/doc
+    doc.files = $$PWD/data/doc/*.pdf
+    INSTALLS += doc
+
+    images.path = $$DESTDIR/data/images
+    images.files = $$PWD/data/icons/ceed.png
+    INSTALLS += images
+
+    misc.path = $$DESTDIR/data/misc
+    misc.files = $$PWD/data/misc/*
+    INSTALLS += misc
+}

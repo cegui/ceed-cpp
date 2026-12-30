@@ -16,6 +16,7 @@ limitations under the License.
 *******************************************************************************/
 
 #include "PropertyEnumFlags.h"
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 QtnPropertyEnumFlagsBase::QtnPropertyEnumFlagsBase(QObject *parent)
 	: QtnSinglePropertyBase<QtnEnumFlagsValueType>(parent)
@@ -34,7 +35,7 @@ bool QtnPropertyEnumFlagsBase::fromStrImpl(
 
 	if (!enumStr.isEmpty() && enumStr != "0")
 	{
-		static QRegExp parserEnumFlags(
+		static QtnRegExp parserEnumFlags(
 			QStringLiteral("^\\s*([^|\\s]+)\\s*\\|(.+)$"), Qt::CaseInsensitive);
 
 		while (parserEnumFlags.exactMatch(enumStr))

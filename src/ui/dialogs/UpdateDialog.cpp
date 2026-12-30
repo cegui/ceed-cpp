@@ -13,6 +13,7 @@
 #include <qscreen.h>
 #include <qsettings.h>
 #include <qdir.h>
+#include <stdexcept>
 #include <qprocess.h>
 
 constexpr double MB = 1048576.0;
@@ -92,12 +93,8 @@ UpdateDialog::UpdateDialog(const QVersionNumber& currentVersion, const QVersionN
         setWindowTitle("Update available - " + releaseFullName);
 
     ui->lblVersions->setText(versionStr);
-    ui->lblReleaseDate->setText("Published at " + releaseDate.toString(Qt::SystemLocaleLongDate) + " GMT");
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 14, 0))
+    ui->lblReleaseDate->setText("Published at " + QLocale::system().toString(releaseDate, QLocale::LongFormat) + " GMT");
     ui->txtReleaseNotes->setMarkdown(releaseInfo.value("body").toString());
-#else
-    ui->txtReleaseNotes->setText(releaseInfo.value("body").toString());
-#endif
 
     ui->lblStatus->setVisible(false);
     ui->progressBar->setVisible(false);
@@ -187,13 +184,13 @@ void UpdateDialog::downloadUpdate()
         if (file.open(QFile::WriteOnly))
         {
             if (!file.seek(_releaseAssetSize - 1))
-                throw std::exception("Can't reserve enough space in the temporary file");
+                throw std::runtime_error("Can't reserve enough space in the temporary file");
             file.write("\0", 1);
             file.close();
         }
         else
         {
-            throw std::exception("Can't create temporary file");
+            throw std::runtime_error("Can't create temporary file");
         }
     }
     catch (const std::exception& e)

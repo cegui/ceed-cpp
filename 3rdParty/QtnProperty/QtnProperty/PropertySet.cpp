@@ -20,6 +20,7 @@ limitations under the License.
 #include <QRegularExpression>
 #include <QJsonObject>
 #include <QDebug>
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 void qtnAddPropertyAsChild(
 	QObject *parent, QtnPropertyBase *child, bool moveOwnership)
@@ -309,9 +310,9 @@ bool QtnPropertySet::copyValuesImpl(
 bool QtnPropertySet::fromStrImpl(
 	const QString &str, QtnPropertyChangeReason reason)
 {
-	static QRegExp parserLine(QStringLiteral("^\\s*([^=]+)=(.*)$"));
+	static QtnRegExp parserLine(QStringLiteral("^\\s*([^=]+)=(.*)$"));
 
-	QStringList lines = str.split(QChar::LineFeed, QString::SkipEmptyParts);
+	QStringList lines = str.split(QChar::LineFeed, Qt::SkipEmptyParts);
 
 	if (lines.isEmpty())
 		return true;

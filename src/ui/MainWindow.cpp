@@ -199,6 +199,11 @@ MainWindow::MainWindow(QWidget *parent) :
 
 MainWindow::~MainWindow()
 {
+    // Remaining editors use the UI and the OpenGL widget pool, so destroy them first
+    disconnect(ui->tabs, nullptr, this, nullptr);
+    on_tabs_currentChanged(-1);
+    activeEditors.clear();
+
     delete ui;
 }
 

@@ -14,7 +14,6 @@
 #include "src/Application.h"
 #include <CEGUI/CEGUI.h>
 #include <CEGUI/text/FreeTypeFont.h>
-#include <CEGUI/RendererModules/OpenGL/GLRenderer.h>
 #include <CEGUI/RendererModules/OpenGL/GL3Renderer.h>
 #include <CEGUI/RendererModules/OpenGL/ViewportTarget.h>
 #include "QtnProperty/Enum.h"
@@ -26,7 +25,6 @@
 #include "qoffscreensurface.h"
 #include "qopenglframebufferobject.h"
 #include "qopenglfunctions.h"
-#include <qopenglfunctions_3_2_core.h>
 #include <qdom.h>
 #include <qtextstream.h>
 
@@ -93,13 +91,10 @@ void CEGUIManager::shutdown()
 {
     if (!initialized) return;
 
-    makeOpenGLContextCurrent();
     logger->unsubscribeAll();
     cleanCEGUIResources();
-    if (_isOpenGL3)
-        CEGUI::OpenGL3Renderer::destroySystem();
-    else
-        CEGUI::OpenGLRenderer::destroySystem();
+    makeOpenGLContextCurrent(); // cleanCEGUIResources() releases the context
+    CEGUI::OpenGL3Renderer::destroySystem();
     doneOpenGLContextCurrent();
 
     delete debugInfo;
@@ -216,8 +211,6 @@ void CEGUIManager::ensureCEGUIInitialized()
         return;
     }
 
-    _isOpenGL3 = (glContext->versionFunctions<QOpenGLFunctions_3_2_Core>() != nullptr);
-
     surface = new QOffscreenSurface(glContext->screen());
     surface->setFormat(glContext->format());
     surface->create();
@@ -253,10 +246,7 @@ void CEGUIManager::ensureCEGUIInitialized()
     CEGUI::OpenGLRendererBase* renderer = nullptr;
     try
     {
-        if (_isOpenGL3)
-            renderer = &CEGUI::OpenGL3Renderer::bootstrapSystem();
-        else
-            renderer = &CEGUI::OpenGLRenderer::bootstrapSystem();
+        renderer = &CEGUI::OpenGL3Renderer::bootstrapSystem();
     }
     catch (const std::exception& e)
     {
@@ -264,9 +254,9 @@ void CEGUIManager::ensureCEGUIInitialized()
         return;
     }
 
-    // Put the resource groups to a reasonable default value, './datafiles' followed by
+    // Put the resource groups to a reasonable default value, 'datafiles' next to the executable followed by
     // the respective folder, same as CEGUI stock datafiles
-    auto defaultBaseDirectory = QDir(QDir::current().filePath("datafiles"));
+    auto defaultBaseDirectory = QDir(QDir(qApp->applicationDirPath()).filePath("datafiles"));
 
     auto resProvider = dynamic_cast<CEGUI::DefaultResourceProvider*>(CEGUI::System::getSingleton().getResourceProvider());
     if (resProvider)
@@ -277,7 +267,7 @@ void CEGUIManager::ensureCEGUIInitialized()
         resProvider->setResourceGroupDirectory("looknfeels", CEGUIUtils::qStringToString(defaultBaseDirectory.filePath("looknfeel")));
         resProvider->setResourceGroupDirectory("layouts", CEGUIUtils::qStringToString(defaultBaseDirectory.filePath("layouts")));
         resProvider->setResourceGroupDirectory("xml_schemas", CEGUIUtils::qStringToString(defaultBaseDirectory.filePath("xml_schemas")));
-        resProvider->setResourceGroupDirectory("__ceed_internal__", CEGUIUtils::qStringToString(QDir::current().path()));
+        resProvider->setResourceGroupDirectory("__ceed_internal__", CEGUIUtils::qStringToString(qApp->applicationDirPath()));
     }
 
     // All this will never be set to anything else again
@@ -395,7 +385,7 @@ bool CEGUIManager::syncProjectToCEGUIInstance()
         resProvider->setResourceGroupDirectory("looknfeels", CEGUIUtils::qStringToString(currentProject->getAbsolutePathOf(currentProject->looknfeelsPath)));
         resProvider->setResourceGroupDirectory("layouts", CEGUIUtils::qStringToString(currentProject->getAbsolutePathOf(currentProject->layoutsPath)));
         resProvider->setResourceGroupDirectory("xml_schemas", CEGUIUtils::qStringToString(currentProject->getAbsolutePathOf(currentProject->xmlSchemasPath)));
-        resProvider->setResourceGroupDirectory("__ceed_internal__", CEGUIUtils::qStringToString(QDir::current().path()));
+        resProvider->setResourceGroupDirectory("__ceed_internal__", CEGUIUtils::qStringToString(qApp->applicationDirPath()));
     }
 
     progress.setLabelText("Recreating all schemes...");

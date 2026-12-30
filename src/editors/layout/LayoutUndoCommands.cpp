@@ -11,6 +11,7 @@
 #include <qtreeview.h>
 #include <qmessagebox.h>
 #include <qtimer.h>
+#include <qiodevice.h>
 
 static LayoutManipulator* CreateManipulatorFromDataStream(LayoutVisualMode& visualMode, LayoutManipulator* parent,
                                                           QDataStream& stream, size_t index = std::numeric_limits<size_t>().max())

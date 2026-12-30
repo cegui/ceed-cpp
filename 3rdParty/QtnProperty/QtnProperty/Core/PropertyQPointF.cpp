@@ -18,6 +18,7 @@ limitations under the License.
 #include "PropertyQPointF.h"
 
 #include "PropertyQPoint.h"
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 QtnPropertyQPointFBase::QtnPropertyQPointFBase(QObject *parent)
 	: ParentClass(parent)
@@ -59,7 +60,7 @@ QString QtnPropertyQPointFBase::getYDescriptionFormat() const
 bool QtnPropertyQPointFBase::fromStrImpl(
 	const QString &str, QtnPropertyChangeReason reason)
 {
-	static QRegExp parserPoint(
+	static QtnRegExp parserPoint(
 		QLatin1String("^\\s*QPointF\\s*\\(([^\\)]+)\\)\\s*$"),
 		Qt::CaseInsensitive);
 
@@ -71,7 +72,7 @@ bool QtnPropertyQPointFBase::fromStrImpl(
 	if (params.size() != 2)
 		return false;
 
-	static QRegExp parserParams(
+	static QtnRegExp parserParams(
 		"^\\s*(\\-?\\d+(\\.\\d{0,})?)\\s*,\\s*(\\-?\\d+(\\.\\d{0,})?)\\s*$",
 		Qt::CaseInsensitive);
 

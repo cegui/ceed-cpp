@@ -270,13 +270,8 @@ QColor QtnDrawContext::textColorFor(bool normalText) const
 		role = QPalette::Text;
 	} else
 	{
-#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
 		group = QPalette::Active;
 		role = QPalette::PlaceholderText;
-#else
-		group = QPalette::Disabled;
-		role = QPalette::Text;
-#endif
 	}
 
 	return palette().color(group, role);

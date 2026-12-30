@@ -25,6 +25,7 @@
 #include <qjsondocument.h>
 #include <qjsonobject.h>
 #include <qversionnumber.h>
+#include <stdexcept>
 
 Application::Application(int& argc, char** argv)
     : QApplication(argc, argv)
@@ -32,7 +33,7 @@ Application::Application(int& argc, char** argv)
     setOrganizationName("CEGUI");
     setOrganizationDomain("cegui.org.uk");
     setApplicationName("CEED - CEGUI editor");
-    setApplicationVersion("1.1.2");
+    setApplicationVersion("1.2.0");
 
     Utils::registerFileAssociation("ceed", "CEGUI Project file", "text/xml", "text", 0);
 
@@ -233,7 +234,7 @@ QString Application::getDocumentationPath() const
                 SYSTEM_DOC_DIR_EXISTS = True
     */
 
-    return QDir::current().absoluteFilePath("doc");
+    return QDir(applicationDirPath()).absoluteFilePath("doc");
 }
 
 QString Application::getUpdatePath() const
@@ -278,9 +279,7 @@ void Application::checkForUpdates(bool manual, const std::function<void()>& cb)
 
     // never wait forever
     QNetworkRequest infoRequest(infoUrl);
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0))
     infoRequest.setTransferTimeout(15000);
-#endif
 
     QNetworkReply* infoReply = _network->get(infoRequest);
 
@@ -303,7 +302,7 @@ void Application::checkForUpdates(bool manual, const std::function<void()>& cb)
             if (!latestVersionStr.isEmpty() && latestVersionStr[0] == 'v')
                 latestVersionStr = latestVersionStr.mid(1);
 
-            if (latestVersionStr.isEmpty()) throw std::exception("Latest release version string is empty");
+            if (latestVersionStr.isEmpty()) throw std::runtime_error("Latest release version string is empty");
 
             QVersionNumber latestVersion = QVersionNumber::fromString(latestVersionStr);
             QVersionNumber currentVersion = QVersionNumber::fromString(applicationVersion());

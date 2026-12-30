@@ -809,8 +809,8 @@ void QtnPropertyView::keyPressEvent(QKeyEvent *e)
 
 void QtnPropertyView::wheelEvent(QWheelEvent *e)
 {
-	bool processed =
-		handleMouseEvent(visibleItemIndexByPoint(e->pos()), e, e->pos());
+	const QPoint pos = e->position().toPoint();
+	bool processed = handleMouseEvent(visibleItemIndexByPoint(pos), e, pos);
 	if (processed)
 		return;
 

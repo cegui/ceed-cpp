@@ -11,6 +11,7 @@
 #include "src/util/Settings.h"
 #include "src/util/SettingsEntry.h"
 #include "src/util/Utils.h"
+#include <qstandardpaths.h>
 #include "src/Application.h"
 #include <CEGUI/WindowManager.h>
 #include <qboxlayout.h>

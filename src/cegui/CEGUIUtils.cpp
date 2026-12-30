@@ -7,6 +7,7 @@
 #include <CEGUI/widgets/TabControl.h>
 #include <CEGUI/widgets/ButtonBase.h>
 #include <qdatastream.h>
+#include <qiodevice.h>
 
 namespace CEGUIUtils
 {
@@ -348,7 +349,7 @@ CEGUI::MouseButton qtMouseButtonToMouseButton(Qt::MouseButton button)
     switch (button)
     {
         case Qt::RightButton: return CEGUI::MouseButton::Right;
-        case Qt::MidButton: return CEGUI::MouseButton::Middle;
+        case Qt::MiddleButton: return CEGUI::MouseButton::Middle;
         case Qt::XButton1: return CEGUI::MouseButton::X1;
         case Qt::XButton2: return CEGUI::MouseButton::X2;
         default: return CEGUI::MouseButton::Left;

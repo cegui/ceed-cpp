@@ -200,15 +200,18 @@ bool QtnCompleterLineEdit::Completer::eventFilter(
 			case QEvent::MouseMove:
 			{
 				auto me = static_cast<QMouseEvent *>(event);
-				auto localPos = mLineEdit->mapFromGlobal(me->globalPos());
+				auto localPos =
+					mLineEdit->mapFromGlobal(me->globalPosition().toPoint());
 				if (mLineEdit->rect().contains(localPos))
 				{
 					shouldComplete = !mListView->isVisible();
 					disableHide = true;
 					if (watched != mLineEdit)
 					{
-						me->setLocalPos(localPos);
-						mLineEdit->event(event);
+						QMouseEvent localEvent(me->type(), QPointF(localPos),
+							me->globalPosition(), me->button(), me->buttons(),
+							me->modifiers(), me->pointingDevice());
+						mLineEdit->event(&localEvent);
 					}
 					break;
 				}

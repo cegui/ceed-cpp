@@ -316,17 +316,17 @@ QSize QtnInt64SpinBox::calcSize(const QString &fixedContent, int h) const
 	s = textFromValue(mMinimum);
 	s.truncate(18);
 	s += fixedContent;
-	w = qMax(w, fm.width(s));
+	w = qMax(w, fm.horizontalAdvance(s));
 	s = textFromValue(mMaximum);
 	s.truncate(18);
 	s += fixedContent;
-	w = qMax(w, fm.width(s));
+	w = qMax(w, fm.horizontalAdvance(s));
 
 	s = specialValueText();
 
 	if (!s.isEmpty())
 	{
-		w = qMax(w, fm.width(s));
+		w = qMax(w, fm.horizontalAdvance(s));
 	}
 
 	w += 2; // cursor blinking space
@@ -335,9 +335,7 @@ QSize QtnInt64SpinBox::calcSize(const QString &fixedContent, int h) const
 	initStyleOption(&opt);
 	QSize hint(w, h);
 
-	return style()
-		->sizeFromContents(QStyle::CT_SpinBox, &opt, hint, this)
-		.expandedTo(QApplication::globalStrut());
+	return style()->sizeFromContents(QStyle::CT_SpinBox, &opt, hint, this);
 }
 
 QValidator::State QtnInt64SpinBox::validate(QString &input, int &pos) const

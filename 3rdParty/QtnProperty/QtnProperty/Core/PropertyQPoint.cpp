@@ -16,6 +16,7 @@ limitations under the License.
 *******************************************************************************/
 
 #include "PropertyQPoint.h"
+#include "QtnProperty/Utils/QtnRegExp.h"
 
 QtnPropertyQPointBase::QtnPropertyQPointBase(QObject *parent)
 	: ParentClass(parent)
@@ -39,7 +40,7 @@ QtnProperty *QtnPropertyQPointBase::createYProperty()
 bool QtnPropertyQPointBase::fromStrImpl(
 	const QString &str, QtnPropertyChangeReason reason)
 {
-	static QRegExp parserPoint(
+	static QtnRegExp parserPoint(
 		"^\\s*QPoint\\s*\\(([^\\)]+)\\)\\s*$", Qt::CaseInsensitive);
 
 	if (!parserPoint.exactMatch(str))
@@ -50,7 +51,7 @@ bool QtnPropertyQPointBase::fromStrImpl(
 	if (params.size() != 2)
 		return false;
 
-	static QRegExp parserParams(
+	static QtnRegExp parserParams(
 		"^\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*$", Qt::CaseInsensitive);
 
 	if (!parserParams.exactMatch(params[1]))
