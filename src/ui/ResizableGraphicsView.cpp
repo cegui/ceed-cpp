@@ -28,6 +28,7 @@ ResizableGraphicsView::ResizableGraphicsView(QWidget *parent)
 void ResizableGraphicsView::setTransform(const QTransform& transform)
 {
     QGraphicsView::setTransform(transform);
+    zoomFactor = transform.m11();
 
     const qreal scaleX = transform.m11();
     const qreal scaleY = transform.m22();
