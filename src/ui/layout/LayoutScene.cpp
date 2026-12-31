@@ -392,7 +392,7 @@ bool LayoutScene::deleteWidgetByPath(const QString& widgetPath)
     if (!manipulator) return false;
 
     auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow();
-    auto propertyWidget = static_cast<QtnPropertyWidget*>(mainWindow->getPropertyDockWidget()->widget());
+    auto propertyWidget = mainWindow->getPropertyWidget();
     if (propertyWidget->propertySet() == manipulator->getPropertySet())
         propertyWidget->setPropertySet(nullptr);
     if (_multiSet)
@@ -416,7 +416,7 @@ bool LayoutScene::deleteWidgetByPath(const QString& widgetPath)
 size_t LayoutScene::getMultiSelectionChangeId() const
 {
     auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow();
-    auto propertyWidget = static_cast<QtnPropertyWidget*>(mainWindow->getPropertyDockWidget()->widget());
+    auto propertyWidget = mainWindow->getPropertyWidget();
     return (_multiSet && propertyWidget->propertySet() == _multiSet) ? _multiChangeId : 0;
 }
 
@@ -430,7 +430,7 @@ void LayoutScene::updatePropertySet()
 void LayoutScene::updatePropertySet(const std::set<LayoutManipulator*>& selectedWidgets)
 {
     auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow();
-    auto propertyWidget = static_cast<QtnPropertyWidget*>(mainWindow->getPropertyDockWidget()->widget());
+    auto propertyWidget = mainWindow->getPropertyWidget();
 
     disconnect(propertyWidget->propertyView(), &QtnPropertyView::beforePropertyEdited, this, &LayoutScene::onBeforePropertyEdited);
 
@@ -481,6 +481,33 @@ void LayoutScene::updatePropertyWidgetTitle(const std::set<LayoutManipulator*>& 
         propertyDockWidget->setWindowTitle("Properties");
 }
 
+void LayoutScene::setGeometryOfSelectedWidgets(int component, bool pixels, float value)
+{
+    std::set<LayoutManipulator*> selectedWidgets;
+    collectSelectedWidgets(selectedWidgets);
+
+    const bool isPosition = (component < 2);
+    std::vector<LayoutPropertyEditCommand::Record> records;
+    for (const LayoutManipulator* manipulator : selectedWidgets)
+    {
+        CEGUI::UVector2 pos = manipulator->getWidget()->getPosition();
+        CEGUI::USize size = manipulator->getWidget()->getSize();
+        CEGUI::UDim* const dims[] = { &pos.d_x, &pos.d_y, &size.d_width, &size.d_height };
+        float& target = pixels ? dims[component]->d_offset : dims[component]->d_scale;
+        if (target == value) continue;
+        target = value;
+
+        LayoutPropertyEditCommand::Record rec;
+        rec.path = manipulator->getWidgetPath();
+        rec.oldValue = manipulator->getWidget()->getProperty(isPosition ? "Position" : "Size");
+        rec.newValue = isPosition ? CEGUI::PropertyHelper<CEGUI::UVector2>::toString(pos) : CEGUI::PropertyHelper<CEGUI::USize>::toString(size);
+        records.push_back(std::move(rec));
+    }
+
+    if (!records.empty())
+        _visualMode.getEditor().getUndoStack()->push(new LayoutPropertyEditCommand(_visualMode, std::move(records), isPosition ? "Position" : "Size", 0));
+}
+
 void LayoutScene::toggleWidgetVisible(LayoutManipulator* manipulator)
 {
     LayoutPropertyEditCommand::Record rec;
@@ -488,6 +515,20 @@ void LayoutScene::toggleWidgetVisible(LayoutManipulator* manipulator)
     rec.oldValue = manipulator->getWidget()->getProperty("Visible");
     rec.newValue = CEGUI::PropertyHelper<bool>::toString(!manipulator->getWidget()->isVisible());
     _visualMode.getEditor().getUndoStack()->push(new LayoutPropertyEditCommand(_visualMode, { std::move(rec) }, "Visible", 0));
+}
+
+bool LayoutScene::isPropertyChangedInSelection(const QString& propertyName)
+{
+    std::set<LayoutManipulator*> selectedWidgets;
+    collectSelectedWidgets(selectedWidgets);
+
+    const CEGUI::String name = CEGUIUtils::qStringToString(propertyName);
+    return std::any_of(selectedWidgets.cbegin(), selectedWidgets.cend(), [&name](const LayoutManipulator* manipulator)
+    {
+        const CEGUI::Window* widget = manipulator->getWidget();
+        return widget->isPropertyPresent(name) && widget->getPropertyInstance(name)->doesWriteXML() &&
+                !widget->isPropertyBannedFromXML(name) && !widget->isPropertyDefault(name);
+    });
 }
 
 void LayoutScene::normalizePositionOfSelectedWidgets()

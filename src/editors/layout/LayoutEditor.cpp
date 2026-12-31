@@ -447,6 +447,10 @@ void LayoutEditor::createActions(Application& app)
                        "Unlocks the widget and all its child widgets for moving and resizing in the visual editing mode.",
                        QIcon(":/icons/layout_editing/unlock_widget_recursively.png"));
 
+    app.registerAction("layout", "focus_property_inspector_filter_box", "&Focus Property Inspector Filter Box",
+                       "This allows you to easily press a shortcut and immediately search through properties without having to reach for a mouse.",
+                       QIcon(":/icons/actions/search.png"), QKeySequence(QKeySequence::Find));
+
     app.registerAction("layout", "zoom_fit", "Zoom to Fit &Window",
                        "Shows the whole layout.",
                        QIcon(":/icons/actions/view_fullscreen.png"), QKeySequence(Qt::CTRL | Qt::Key_0));

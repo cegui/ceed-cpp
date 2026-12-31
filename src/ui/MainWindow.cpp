@@ -34,6 +34,7 @@
 #include "src/ui/StartPage.h"
 #include "src/ui/layout/LayoutManipulator.h"
 #include "src/ui/layout/LayoutScene.h"
+#include "src/ui/layout/PropertyPanel.h"
 #include "src/ui/CEGUIGraphicsView.h"
 #include "src/editors/layout/LayoutVisualMode.h"
 #include "src/ui/ProjectManager.h"
@@ -108,12 +109,11 @@ MainWindow::MainWindow(QWidget *parent) :
     fsBrowser = new FileSystemBrowser(this);
     connect(fsBrowser, &FileSystemBrowser::fileOpenRequested, this, &MainWindow::openEditorTab);
 
-    auto propertyWidget = new QtnPropertyWidget();
-    propertyWidget->setParts(QtnPropertyWidgetPartsDescriptionPanel);
     propertyDockWidget = new QDockWidget("Properties", this);
     propertyDockWidget->setObjectName("Property dock widget");
     propertyDockWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum); // Make the dock take as much space as it can vertically
-    propertyDockWidget->setWidget(propertyWidget);
+    _propertyPanel = new PropertyPanel();
+    propertyDockWidget->setWidget(_propertyPanel);
     propertyDockWidget->setVisible(false);
     addDockWidget(Qt::DockWidgetArea::RightDockWidgetArea, propertyDockWidget);
 
@@ -419,6 +419,11 @@ void MainWindow::setPanelsHidden(bool hidden)
         restoreState(_stateBeforeHidingPanels, workspaceVersion);
         _stateBeforeHidingPanels.clear();
     }
+}
+
+QtnPropertyWidget* MainWindow::getPropertyWidget() const
+{
+    return _propertyPanel->getPropertyWidget();
 }
 
 void MainWindow::setStatusMessage(const QString& msg)
@@ -1651,8 +1656,7 @@ void MainWindow::initEditor(EditorBasePtr editor)
 
 bool MainWindow::focusOnProperty(const QString& name, bool startEdit) const
 {
-    auto propertyWidget = static_cast<QtnPropertyWidget*>(propertyDockWidget->widget());
-    auto props = propertyWidget->propertySet()->findChildProperties(name);
+    auto props = getPropertyWidget()->propertySet()->findChildProperties(name);
     return !props.empty() && focusOnProperty(*props.begin(), startEdit);
 }
 
@@ -1660,7 +1664,9 @@ bool MainWindow::focusOnProperty(QtnPropertyBase* prop, bool startEdit) const
 {
     if (!prop) return false;
 
-    auto propertyWidget = static_cast<QtnPropertyWidget*>(propertyDockWidget->widget());
+    _propertyPanel->clearFilter();
+
+    auto propertyWidget = getPropertyWidget();
     propertyWidget->propertyView()->setActiveProperty(prop, true);
     propertyWidget->propertyView()->setFocus();
 

@@ -1,4 +1,5 @@
 #include "src/cegui/CEGUIManipulator.h"
+#include "src/ui/layout/PropertyPanel.h"
 #include "src/cegui/CEGUIUtils.h"
 #include "src/cegui/CEGUIManager.h"
 #include "src/cegui/QtnPropertyUVector2.h"
@@ -991,7 +992,7 @@ static void applyRememberedCollapseState(QtnPropertyBase* prop, const QString& k
 
     QObject::connect(prop, &QtnPropertyBase::propertyDidChange, prop, [prop, key, settingsKey, rememberWhenExpanded](QtnPropertyChangeReason reason)
     {
-        if (!(reason & QtnPropertyChangeReasonStateLocal)) return;
+        if (!(reason & QtnPropertyChangeReasonStateLocal) || PropertyPanel::isApplyingFilter()) return;
 
         auto& states = rememberedPropertyStates(settingsKey);
         bool changed = false;

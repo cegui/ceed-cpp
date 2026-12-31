@@ -101,6 +101,7 @@ protected:
     QAction* actionAbsoluteMode = nullptr;
     QAction* actionAbsoluteIntegerMode = nullptr;
     QAction* actionSnapGrid = nullptr;
+    QAction* actionFocusFilterBox = nullptr;
     QAction* actionZoomFit = nullptr;
     QAction* actionZoomSelection = nullptr;
 };

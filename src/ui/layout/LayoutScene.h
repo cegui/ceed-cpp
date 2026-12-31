@@ -42,7 +42,10 @@ public:
     void updatePropertySet(const std::set<LayoutManipulator*>& selectedWidgets);
     void updatePropertyWidgetTitle(const std::set<LayoutManipulator*>& selectedWidgets);
 
+    // Sets one geometry component across all selected widgets (0: x, 1: y, 2: width, 3: height)
+    void setGeometryOfSelectedWidgets(int component, bool pixels, float value);
     void toggleWidgetVisible(LayoutManipulator* manipulator);
+    bool isPropertyChangedInSelection(const QString& propertyName);
 
     void alignSelectionHorizontally(CEGUI::HorizontalAlignment alignment);
     void alignSelectionVertically(CEGUI::VerticalAlignment alignment);

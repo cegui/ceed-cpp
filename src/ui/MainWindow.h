@@ -16,7 +16,9 @@ class UndoViewer;
 class SettingsDialog;
 class RecentlyUsedMenuEntry;
 class CEGUIProject;
+class PropertyPanel;
 class QtnPropertyBase;
+class QtnPropertyWidget;
 class StartPage;
 class QLabel;
 typedef std::unique_ptr<class EditorBase> EditorBasePtr;
@@ -32,6 +34,8 @@ public:
     ~MainWindow() override;
 
     QDockWidget* getPropertyDockWidget() const { return propertyDockWidget; }
+    PropertyPanel* getPropertyPanel() const { return _propertyPanel; }
+    QtnPropertyWidget* getPropertyWidget() const;
     EditorBase* getCurrentEditor() const { return currentEditor; }
     QMenu* getEditorMenu() const;
     void setEditorMenuEnabled(bool enabled);
@@ -161,6 +165,7 @@ private:
     FileSystemBrowser* fsBrowser = nullptr;
     UndoViewer* undoViewer = nullptr;
     QDockWidget* propertyDockWidget = nullptr;
+    PropertyPanel* _propertyPanel = nullptr;
     StartPage* _startPage = nullptr;
     QByteArray _stateBeforeHidingPanels; // Empty when panels are visible
     SettingsDialog* settingsDialog = nullptr;

@@ -5,6 +5,7 @@
 #include "src/ui/CEGUIWidget.h"
 #include "src/ui/CEGUIGraphicsView.h"
 #include "src/ui/layout/LayoutScene.h"
+#include "src/ui/layout/PropertyPanel.h"
 #include "src/ui/layout/LayoutManipulator.h"
 #include "src/ui/layout/CreateWidgetDockWidget.h"
 #include "src/ui/layout/WidgetHierarchyDockWidget.h"
@@ -73,6 +74,7 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     actionMoveBackward = app->getAction("layout/move_backward_in_parent_list");
     actionMoveForward = app->getAction("layout/move_forward_in_parent_list");
 
+    actionFocusFilterBox = app->getAction("layout/focus_property_inspector_filter_box");
     actionZoomFit = app->getAction("layout/zoom_fit");
     actionZoomSelection = app->getAction("layout/zoom_selection");
 
@@ -173,6 +175,7 @@ void LayoutVisualMode::activate(MainWindow& mainWindow, bool editorActivated)
 
     scene->updatePropertySet();
     mainWindow.getPropertyDockWidget()->setEnabled(true);
+    mainWindow.getPropertyPanel()->setScene(scene);
 
     createWidgetDockWidget->setEnabled(true);
     createWidgetDockWidget->refreshRecent();
@@ -195,6 +198,7 @@ bool LayoutVisualMode::deactivate(MainWindow& mainWindow, bool editorDeactivated
 
     hierarchyDockWidget->setEnabled(false);
     mainWindow.getPropertyDockWidget()->setEnabled(false);
+    mainWindow.getPropertyPanel()->setScene(nullptr);
     createWidgetDockWidget->setEnabled(false);
 
     mainWindow.setEditorMenuEnabled(false);
@@ -260,6 +264,7 @@ void LayoutVisualMode::rebuildEditorMenu(QMenu* editorMenu)
     editorMenu->addAction(actionMoveBackward);
     editorMenu->addAction(actionMoveForward);
     editorMenu->addSeparator();
+    editorMenu->addAction(actionFocusFilterBox);
     editorMenu->addAction(actionZoomFit);
     editorMenu->addAction(actionZoomSelection);
 }
@@ -282,6 +287,7 @@ void LayoutVisualMode::createActiveStateConnections()
     _activeStateConnections.push_back(connect(actionRoundSize, &QAction::triggered, scene, &LayoutScene::roundSizeOfSelectedWidgets));
     _activeStateConnections.push_back(connect(actionMoveBackward, &QAction::triggered, [this]() { scene->moveSelectedWidgetsInParentWidgetLists(-1); }));
     _activeStateConnections.push_back(connect(actionMoveForward, &QAction::triggered, [this]() { scene->moveSelectedWidgetsInParentWidgetLists(+1); }));
+    _activeStateConnections.push_back(connect(actionFocusFilterBox, &QAction::triggered, this, &LayoutVisualMode::focusPropertyInspectorFilterBox));
     _activeStateConnections.push_back(connect(actionZoomFit, &QAction::triggered, ceguiWidget, &CEGUIWidget::zoomToFit));
     _activeStateConnections.push_back(connect(actionZoomSelection, &QAction::triggered, this, &LayoutVisualMode::zoomToSelection));
 
@@ -293,28 +299,14 @@ void LayoutVisualMode::createActiveStateConnections()
     _activeStateConnections.push_back(connect(app->getAction("layout/unlock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(false, false); }));
     _activeStateConnections.push_back(connect(app->getAction("layout/recursively_lock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(true, true); }));
     _activeStateConnections.push_back(connect(app->getAction("layout/recursively_unlock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(false, true); }));
-    /*
-        self.connectionGroup.add(self.focusPropertyInspectorFilterBoxAction, receiver = lambda: self.focusPropertyInspectorFilterBox())
-    */
 }
 
-//!!!???to PropertyWidget / PropertyDockWidget?
 void LayoutVisualMode::focusPropertyInspectorFilterBox()
 {
-/*
-        """Focuses into property set inspector filter
-
-        This potentially allows the user to just press a shortcut to find properties to edit,
-        instead of having to reach for a mouse.
-        """
-
-        auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow();
-        filterBox = mainWindow.propertiesDockWidget.inspector.filterBox
-        # selects all contents of the filter so that user can replace that with their search phrase
-        filterBox.selectAll()
-        # sets focus so that typing puts text into the filter box without clicking
-        filterBox.setFocus()
-*/
+    auto mainWindow = qobject_cast<Application*>(qApp)->getMainWindow();
+    mainWindow->getPropertyDockWidget()->show();
+    mainWindow->getPropertyDockWidget()->raise();
+    mainWindow->getPropertyPanel()->focusFilter();
 }
 
 bool LayoutVisualMode::cut()
