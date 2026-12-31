@@ -11,6 +11,24 @@ constexpr int ImagesetUndoCommandBase = 1100;
 // it's easier to work with and avoids unnecessary conversions all the time
 
 class ImagesetVisualMode;
+class ImageEntry;
+
+// All values of an image that are needed to recreate it
+struct ImagesetImageRecord
+{
+    ImagesetImageRecord() = default;
+    explicit ImagesetImageRecord(ImageEntry& image);
+
+    void createImage(ImagesetVisualMode& visualMode) const;
+
+    QString name;
+    QPointF pos;
+    QSizeF size;
+    QPoint offset;
+    QPoint nativeRes;
+    QString autoScaled;
+    int index = -1; // Position in the imageset, -1 is the end
+};
 
 // This command simply moves given images from old position to the new.
 // You can use GeometryChangeCommand instead and use the same rects as old new as current rects,
@@ -168,13 +186,7 @@ class ImagesetDeleteCommand : public QUndoCommand
 {
 public:
 
-    struct Record
-    {
-        QString name;
-        QPointF pos;
-        QSizeF size;
-        QPoint offset;
-    };
+    using Record = ImagesetImageRecord;
 
     ImagesetDeleteCommand(ImagesetVisualMode& visualMode, std::vector<Record>&& imageRecords);
 
@@ -269,13 +281,7 @@ class ImagesetDuplicateCommand : public QUndoCommand
 {
 public:
 
-    struct Record
-    {
-        QString name;
-        QPointF pos;
-        QSizeF size;
-        QPoint offset;
-    };
+    using Record = ImagesetImageRecord;
 
     ImagesetDuplicateCommand(ImagesetVisualMode& visualMode, std::vector<Record>&& imageRecords);
 
@@ -295,13 +301,7 @@ class ImagesetPasteCommand : public QUndoCommand
 {
 public:
 
-    struct Record
-    {
-        QString name;
-        QPointF pos;
-        QSizeF size;
-        QPoint offset;
-    };
+    using Record = ImagesetImageRecord;
 
     ImagesetPasteCommand(ImagesetVisualMode& visualMode, std::vector<Record>&& imageRecords);
 

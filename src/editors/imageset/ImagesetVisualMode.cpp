@@ -18,6 +18,7 @@
 #include <qdom.h>
 #include <qrubberband.h>
 #include <qlabel.h>
+#include <algorithm>
 
 constexpr qreal newImageHalfSize = 25.0;
 
@@ -291,11 +292,9 @@ bool ImagesetVisualMode::deleteImageEntries(const std::vector<ImageEntry*>& imag
     std::vector<ImagesetDeleteCommand::Record> undo;
     for (ImageEntry* imageEntry : imageEntries)
     {
-        ImagesetDeleteCommand::Record rec;
-        rec.name = imageEntry->name();
-        rec.pos = imageEntry->pos();
-        rec.size = imageEntry->rect().size();
-        rec.offset = QPoint(imageEntry->offsetX(), imageEntry->offsetY());
+        ImagesetDeleteCommand::Record rec(*imageEntry);
+        const auto& images = imagesetEntry->getImageEntries();
+        rec.index = static_cast<int>(std::find(images.begin(), images.end(), imageEntry) - images.begin());
         undo.push_back(std::move(rec));
     }
 
@@ -324,11 +323,8 @@ bool ImagesetVisualMode::duplicateImageEntries(const std::vector<ImageEntry*>& i
     std::vector<ImagesetDuplicateCommand::Record> undo;
     for (ImageEntry* imageEntry : imageEntries)
     {
-        ImagesetDuplicateCommand::Record rec;
-        rec.name = getNewImageName(imageEntry->name());
-        rec.pos = imageEntry->pos();
-        rec.size = imageEntry->rect().size();
-        rec.offset = QPoint(imageEntry->offsetX(), imageEntry->offsetY());
+        ImagesetDuplicateCommand::Record rec(*imageEntry);
+        rec.name = getNewImageName(rec.name);
         undo.push_back(std::move(rec));
     }
 
@@ -370,8 +366,10 @@ bool ImagesetVisualMode::copy()
 
         stream << entry->name();
         stream << entry->pos();
-        stream << entry->rect();
+        stream << entry->rect().size();
         stream << QPoint(entry->offsetX(), entry->offsetY());
+        stream << QPoint(entry->getNativeHorzRes(), entry->getNativeVertRes());
+        stream << entry->getAutoScaled();
     }
 
     if (!bytes.size()) return false;
@@ -405,6 +403,8 @@ bool ImagesetVisualMode::paste()
         stream >> rec.pos;
         stream >> rec.size;
         stream >> rec.offset;
+        stream >> rec.nativeRes;
+        stream >> rec.autoScaled;
         undo.push_back(std::move(rec));
     }
 

@@ -4,6 +4,31 @@
 #include "src/ui/imageset/ImageEntry.h"
 #include "src/ui/imageset/ImageOffsetMark.h"
 #include "src/ui/imageset/ImagesetEditorDockWidget.h"
+#include <algorithm>
+
+ImagesetImageRecord::ImagesetImageRecord(ImageEntry& image)
+    : name(image.name())
+    , pos(image.pos())
+    , size(image.rect().size())
+    , offset(image.offsetX(), image.offsetY())
+    , nativeRes(image.getNativeHorzRes(), image.getNativeVertRes())
+    , autoScaled(image.getAutoScaled())
+{
+}
+
+void ImagesetImageRecord::createImage(ImagesetVisualMode& visualMode) const
+{
+    auto image = visualMode.getImagesetEntry()->createImageEntry(index);
+    image->setName(name);
+    image->setPos(pos);
+    image->setRect(0.0, 0.0, size.width(), size.height());
+    image->setOffsetX(offset.x());
+    image->setOffsetY(offset.y());
+    image->setProperty("nativeRes", nativeRes);
+    image->setProperty("autoScaled", autoScaled);
+}
+
+//---------------------------------------------------------------------
 
 ImagesetMoveCommand::ImagesetMoveCommand(ImagesetVisualMode& visualMode, std::vector<Record>&& imageRecords)
     : _visualMode(visualMode)
@@ -396,6 +421,9 @@ ImagesetDeleteCommand::ImagesetDeleteCommand(ImagesetVisualMode& visualMode, std
     : _visualMode(visualMode)
     , _imageRecords(std::move(imageRecords))
 {
+    // Undo inserts in ascending order, so that every index is valid again
+    std::sort(_imageRecords.begin(), _imageRecords.end(), [](const Record& a, const Record& b) { return a.index < b.index; });
+
     if (_imageRecords.size() == 1)
         setText(QString("Delete '%1'").arg(_imageRecords[0].name));
     else
@@ -407,14 +435,7 @@ void ImagesetDeleteCommand::undo()
     QUndoCommand::undo();
 
     for (auto& rec : _imageRecords)
-    {
-        auto image = _visualMode.getImagesetEntry()->createImageEntry();
-        image->setName(rec.name);
-        image->setPos(rec.pos);
-        image->setRect(0.0, 0.0, rec.size.width(), rec.size.height());
-        image->setOffsetX(rec.offset.x());
-        image->setOffsetY(rec.offset.y());
-    }
+        rec.createImage(_visualMode);
 
     _visualMode.getDockWidget()->refresh();
 }
@@ -590,14 +611,7 @@ void ImagesetDuplicateCommand::undo()
 void ImagesetDuplicateCommand::redo()
 {
     for (auto& rec : _imageRecords)
-    {
-        auto image = _visualMode.getImagesetEntry()->createImageEntry();
-        image->setName(rec.name);
-        image->setPos(rec.pos);
-        image->setRect(0.0, 0.0, rec.size.width(), rec.size.height());
-        image->setOffsetX(rec.offset.x());
-        image->setOffsetY(rec.offset.y());
-    }
+        rec.createImage(_visualMode);
 
     _visualMode.getDockWidget()->refresh();
 
@@ -629,14 +643,7 @@ void ImagesetPasteCommand::undo()
 void ImagesetPasteCommand::redo()
 {
     for (auto& rec : _imageRecords)
-    {
-        auto image = _visualMode.getImagesetEntry()->createImageEntry();
-        image->setName(rec.name);
-        image->setPos(rec.pos);
-        image->setRect(0.0, 0.0, rec.size.width(), rec.size.height());
-        image->setOffsetX(rec.offset.x());
-        image->setOffsetY(rec.offset.y());
-    }
+        rec.createImage(_visualMode);
 
     _visualMode.getDockWidget()->refresh();
 

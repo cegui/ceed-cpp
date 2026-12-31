@@ -34,7 +34,7 @@ public:
     int getNativeVertRes() const { return nativeVertRes; }
     void setNativeRes(int horz, int vert) { nativeHorzRes = horz; nativeVertRes = vert; }
 
-    ImageEntry* createImageEntry();
+    ImageEntry* createImageEntry(int index = -1);
     ImageEntry* getImageEntry(const QString& name) const;
     void removeImageEntry(const QString& name);
     const std::vector<ImageEntry*>& getImageEntries() const { return imageEntries; }

@@ -77,10 +77,17 @@ void ImagesetEntry::saveToXml(QXmlStreamWriter& xml)
     xml.writeEndElement();
 }
 
-ImageEntry*ImagesetEntry::createImageEntry()
+ImageEntry* ImagesetEntry::createImageEntry(int index)
 {
     ImageEntry* image = new ImageEntry(this);
-    imageEntries.push_back(image);
+    if (index >= 0 && index < static_cast<int>(imageEntries.size()))
+    {
+        // Keep the drawing order equal to the order in the file
+        image->stackBefore(imageEntries[index]);
+        imageEntries.insert(imageEntries.begin() + index, image);
+    }
+    else
+        imageEntries.push_back(image);
     return image;
 }
 
