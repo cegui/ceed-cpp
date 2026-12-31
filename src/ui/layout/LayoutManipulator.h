@@ -2,7 +2,6 @@
 #define LAYOUTMANIPULATOR_H
 
 #include "src/cegui/CEGUIManipulator.h"
-#include <qobject.h>
 #include <set>
 
 // Layout editing specific widget manipulator
@@ -10,6 +9,7 @@
 class WidgetHierarchyItem;
 class LayoutVisualMode;
 class LayoutContainerHandle;
+class SnapGridItem;
 
 class LayoutManipulator : public CEGUIManipulator
 {
@@ -75,25 +75,26 @@ protected:
     virtual QPen getPenWhileResizing() const override;
     virtual QPen getPenWhileMoving() const override;
 
-    virtual void impl_paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget = nullptr) override;
-
+    LayoutManipulator* snapGridOwner();
+    void showSnapGrid();
+    void hideSnapGrid();
+    void updateSnapGrid();
     qreal snapXCoordToGrid(qreal x);
     qreal snapYCoordToGrid(qreal y);
 
     LayoutVisualMode& _visualMode;
     WidgetHierarchyItem* _treeItem = nullptr;
     LayoutContainerHandle* _lcHandle = nullptr;
+    QMetaObject::Connection _absoluteModeConnection; // Global action connection disconnected in destructor
 
     QPointF _lastNewPos;
     QSizeF _lastNewSize;
 
     bool _showOutline = true;
     bool _resizeable = true;
-    bool _drawSnapGrid = false;
+    SnapGridItem* _snapGridItem = nullptr;
     bool _snapGridNonClientArea = false;
     bool _ignoreSnapGrid = false;
-
-    QMetaObject::Connection _absoluteModeConnection;
 };
 
 #endif // LAYOUTMANIPULATOR_H

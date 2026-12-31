@@ -21,6 +21,51 @@
 #include <qiodevice.h>
 #include <utility>
 
+class SnapGridItem final : public QGraphicsRectItem
+{
+public:
+    SnapGridItem(LayoutManipulator* parent, const LayoutVisualMode& visualMode)
+        : QGraphicsRectItem(parent)
+        , _visualMode(visualMode)
+    {
+        setPen(Qt::NoPen);
+        setAcceptedMouseButtons(Qt::NoButton);
+        setFlag(ItemStacksBehindParent);
+    }
+
+    QPainterPath shape() const override { return {}; }
+
+    void showFor(const LayoutManipulator* manipulator)
+    {
+        _activeManipulators.insert(manipulator);
+        show();
+    }
+
+    void hideFor(const LayoutManipulator* manipulator)
+    {
+        _activeManipulators.erase(manipulator);
+        if (_activeManipulators.empty()) hide();
+    }
+
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) override
+    {
+        if (!_visualMode.isSnapGridEnabled()) return;
+
+        QPointF origin = rect().topLeft();
+        if (!parentItem()->parentItem())
+            origin -= parentItem()->scenePos(); // Root snapping uses the content offset in scene coordinates
+
+        painter->save();
+        painter->setBrushOrigin(origin);
+        painter->fillRect(rect(), _visualMode.getSnapGridBrush());
+        painter->restore();
+    }
+
+private:
+    const LayoutVisualMode& _visualMode;
+    std::set<const LayoutManipulator*> _activeManipulators;
+};
+
 void LayoutManipulator::removeNestedManipulators(std::set<LayoutManipulator*>& manipulators)
 {
     for (auto it = manipulators.begin(); it != manipulators.end(); /**/)
@@ -101,10 +146,7 @@ QPointF LayoutManipulator::constrainMovePoint(QPointF value)
 {
     if (!_ignoreSnapGrid && _visualMode.isSnapGridEnabled())
     {
-        auto parent = parentItem();
-        if (!parent) parent = this; // Ad hoc snapping for root widget, it snaps to itself
-
-        if (auto parentManip = dynamic_cast<LayoutManipulator*>(parent))
+        if (auto parentManip = snapGridOwner())
             value = QPointF(parentManip->snapXCoordToGrid(value.x()), parentManip->snapYCoordToGrid(value.y()));
     }
 
@@ -120,10 +162,7 @@ QRectF LayoutManipulator::constrainResizeRect(QRectF rect, QRectF oldRect)
     // We constrain all 4 "corners" to the snap grid if needed
     if (!_ignoreSnapGrid && _visualMode.isSnapGridEnabled())
     {
-        auto parent = parentItem();
-        if (!parent) parent = this; // Ad hoc snapping for root widget, it snaps to itself
-
-        if (auto parentManip = dynamic_cast<LayoutManipulator*>(parent))
+        if (auto parentManip = snapGridOwner())
         {
             // We only snap the coordinates that have changed
             // because for example when you drag the left edge you don't want the right edge to snap!
@@ -147,8 +186,7 @@ void LayoutManipulator::notifyResizeStarted()
 {
     CEGUIManipulator::notifyResizeStarted();
 
-    if (auto parentManipulator = dynamic_cast<LayoutManipulator*>(parentItem()))
-        parentManipulator->_drawSnapGrid = true;
+    showSnapGrid();
 }
 
 void LayoutManipulator::notifyResizeProgress(QPointF newPos, QSizeF newSize)
@@ -156,23 +194,21 @@ void LayoutManipulator::notifyResizeProgress(QPointF newPos, QSizeF newSize)
     CEGUIManipulator::notifyResizeProgress(newPos, newSize);
     _lastNewPos = newPos;
     _lastNewSize = newSize;
+    if (auto owner = snapGridOwner()) owner->updateSnapGrid();
     _visualMode.getScene()->onManipulatorUpdatedFromWidget(this);
 }
 
 void LayoutManipulator::notifyResizeFinished(QPointF newPos, QSizeF newSize)
 {
+    hideSnapGrid();
     CEGUIManipulator::notifyResizeFinished(newPos, newSize);
-
-    if (auto parentManipulator = dynamic_cast<LayoutManipulator*>(parentItem()))
-        parentManipulator->_drawSnapGrid = false;
 }
 
 void LayoutManipulator::notifyMoveStarted()
 {
     CEGUIManipulator::notifyMoveStarted();
 
-    LayoutManipulator* parentManipulator = dynamic_cast<LayoutManipulator*>(parentItem());
-    if (parentManipulator) parentManipulator->_drawSnapGrid = true;
+    showSnapGrid();
 
     qobject_cast<Application*>(qApp)->getMainWindow()->setStatusMessage("Hold <b>Ctrl</b> and continue dragging to initiate drag&drop for reparenting a widget");
 }
@@ -181,15 +217,14 @@ void LayoutManipulator::notifyMoveProgress(QPointF newPos)
 {
     CEGUIManipulator::notifyMoveProgress(newPos);
     _lastNewPos = newPos;
+    if (auto owner = snapGridOwner()) owner->updateSnapGrid();
     _visualMode.getScene()->onManipulatorUpdatedFromWidget(this);
 }
 
 void LayoutManipulator::notifyMoveFinished(QPointF newPos)
 {
+    hideSnapGrid();
     CEGUIManipulator::notifyMoveFinished(newPos);
-
-    LayoutManipulator* parentManipulator = dynamic_cast<LayoutManipulator*>(parentItem());
-    if (parentManipulator) parentManipulator->_drawSnapGrid = false;
 
     qobject_cast<Application*>(qApp)->getMainWindow()->setStatusMessage("");
 }
@@ -630,8 +665,13 @@ QVariant LayoutManipulator::itemChange(QGraphicsItem::GraphicsItemChange change,
             }
         }
     }
+    else if (change == ItemParentChange)
+    {
+        hideSnapGrid();
+    }
     else if (change == ItemSceneChange)
     {
+        hideSnapGrid();
         _visualMode.getScene()->onManipulatorRemoved(this);
     }
 
@@ -750,24 +790,36 @@ QPen LayoutManipulator::getPenWhileMoving() const
     return settings->getEntryValue("layout/visual/moving_outline").value<QPen>();
 }
 
-void LayoutManipulator::impl_paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
+LayoutManipulator* LayoutManipulator::snapGridOwner()
 {
-    CEGUIManipulator::impl_paint(painter, option, widget);
+    return parentItem() ? dynamic_cast<LayoutManipulator*>(parentItem()) : this;
+}
 
-    if (_drawSnapGrid && _visualMode.isSnapGridEnabled())
+void LayoutManipulator::showSnapGrid()
+{
+    if (auto owner = snapGridOwner())
     {
-        const auto& childRect = _widget->getChildContentArea(_snapGridNonClientArea).get();
-        QRectF qChildRect(static_cast<qreal>(childRect.d_min.x),
-                          static_cast<qreal>(childRect.d_min.y),
-                          static_cast<qreal>(childRect.getWidth()),
-                          static_cast<qreal>(childRect.getHeight()));
-        qChildRect.translate(-scenePos());
+        if (!owner->_snapGridItem)
+            owner->_snapGridItem = new SnapGridItem(owner, _visualMode);
 
-        painter->save();
-        painter->setBrushOrigin(qChildRect.topLeft());
-        painter->fillRect(qChildRect, _visualMode.getSnapGridBrush());
-        painter->restore();
+        owner->_snapGridItem->showFor(this);
+        owner->updateSnapGrid();
     }
+}
+
+void LayoutManipulator::hideSnapGrid()
+{
+    if (auto owner = snapGridOwner(); owner && owner->_snapGridItem)
+        owner->_snapGridItem->hideFor(this);
+}
+
+void LayoutManipulator::updateSnapGrid()
+{
+    if (!_snapGridItem || !_snapGridItem->isVisible()) return;
+
+    const auto& childRect = _widget->getChildContentArea(_snapGridNonClientArea).get();
+    const QRectF sceneRect(childRect.d_min.x, childRect.d_min.y, childRect.getWidth(), childRect.getHeight());
+    _snapGridItem->setRect(mapRectFromScene(sceneRect));
 }
 
 qreal LayoutManipulator::snapXCoordToGrid(qreal x)
