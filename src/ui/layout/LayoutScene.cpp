@@ -107,6 +107,7 @@ void LayoutScene::setupContextMenu()
     _contextMenu->addAction(mainWindow->getActionCopy());
     _contextMenu->addAction(mainWindow->getActionPaste());
     _contextMenu->addAction(mainWindow->getActionDuplicate());
+    _contextMenu->addAction(app->getAction("layout/copy_widget_path"));
     _contextMenu->addSeparator();
     _contextMenu->addAction(app->getAction("layout/lock_widget"));
     _contextMenu->addAction(app->getAction("layout/unlock_widget"));
@@ -1953,6 +1954,9 @@ void LayoutScene::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
     }
 
     // Prepare widget specific actions
+    if (auto app = qobject_cast<Application*>(qApp))
+        app->getAction("layout/copy_widget_path")->setEnabled(!selectedItems().isEmpty());
+
     const QString currWidgetType = _contextMenuWidget ? _contextMenuWidget->getWidgetFactoryType() : "";
     for (auto& pair : _widgetActions)
     {

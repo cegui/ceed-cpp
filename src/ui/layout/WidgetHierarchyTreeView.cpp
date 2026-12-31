@@ -194,25 +194,26 @@ void WidgetHierarchyTreeView::setupContextMenu()
     contextMenu->addAction(actionCopyWidgetPath);
 }
 
+static void collectSelectedPathsInTreeOrder(const QStandardItem* parent, const QItemSelectionModel* selection, QStringList& paths)
+{
+    for (int row = 0; row < parent->rowCount(); ++row)
+    {
+        auto item = static_cast<WidgetHierarchyItem*>(parent->child(row));
+        if (selection->isSelected(item->index()) && item->getManipulator())
+            paths.append(item->getManipulator()->getWidgetPath());
+        collectSelectedPathsInTreeOrder(item, selection, paths);
+    }
+}
+
 void WidgetHierarchyTreeView::copySelectedWidgetPaths()
 {
-    auto selection = selectedIndexes();
-    if (selection.empty()) return;
+    auto selection = selectionModel();
+    if (!selection || !selection->hasSelection()) return;
 
     QStringList paths;
-    for (const auto& index : selection)
-    {
-        auto item = static_cast<WidgetHierarchyItem*>(static_cast<QStandardItemModel*>(model())->itemFromIndex(index));
-        if (item->getManipulator())
-            paths.append(item->getManipulator()->getWidgetPath());
-    }
-
+    collectSelectedPathsInTreeOrder(static_cast<QStandardItemModel*>(model())->invisibleRootItem(), selection, paths);
     if (paths.empty()) return;
 
-    // Sort (otherwise the order is the item selection order)
-    paths.sort();
-
-    // FIXME: was OS line separator instead of \n
     QApplication::clipboard()->setText(paths.join("\n"));
 }
 
