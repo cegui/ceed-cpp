@@ -602,8 +602,8 @@ void CEGUIManipulator::notifyResizeFinished(QPointF newPos, QSizeF newSize)
         CEGUIManipulator* child = dynamic_cast<CEGUIManipulator*>(childItem);
         if (child)
         {
-            child->updateFromWidget();
             child->setVisible(true);
+            child->updateFromWidget();
         }
     }
 
@@ -679,8 +679,8 @@ void CEGUIManipulator::notifyMoveFinished(QPointF newPos)
         CEGUIManipulator* child = dynamic_cast<CEGUIManipulator*>(childItem);
         if (child)
         {
-            child->updateFromWidget();
             child->setVisible(true);
+            child->updateFromWidget();
         }
     }
 }

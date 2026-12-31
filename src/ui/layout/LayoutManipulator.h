@@ -45,6 +45,7 @@ public:
     bool renameWidget(QString& newName);
 
     void setLocked(bool locked);
+    void ensureTabVisible();
     void setTreeItem(WidgetHierarchyItem* treeItem);
     WidgetHierarchyItem* getTreeItem() const { return _treeItem; }
 

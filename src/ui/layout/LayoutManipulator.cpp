@@ -117,6 +117,25 @@ LayoutManipulator::~LayoutManipulator()
     QObject::disconnect(_absoluteModeConnection);
 }
 
+// Activates any ancestor TabControl page containing this widget so hidden tab manipulators become selectable
+void LayoutManipulator::ensureTabVisible()
+{
+    for (auto cur = this; cur; cur = dynamic_cast<LayoutManipulator*>(cur->parentItem()))
+    {
+        if (!cur->isInTabControl()) continue;
+
+        auto tabCtl = dynamic_cast<CEGUI::TabControl*>(cur->getWidget()->getParent()->getParent());
+        if (!tabCtl || !tabCtl->getTabCount()) continue;
+
+        if (tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex()) != cur->getWidget())
+            tabCtl->setSelectedTab(cur->getWidget()->getName());
+
+        if (auto pane = dynamic_cast<LayoutManipulator*>(cur->parentItem()))
+            if (auto tabCtlManip = dynamic_cast<LayoutManipulator*>(pane->parentItem()))
+                tabCtlManip->updateFromWidget(false, false);
+    }
+}
+
 void LayoutManipulator::setTreeItem(WidgetHierarchyItem* treeItem)
 {
     if (_treeItem && _treeItem != treeItem)
@@ -280,26 +299,35 @@ void LayoutManipulator::updateFromWidget(bool callUpdate, bool updateAncestorLCs
     if (isInTabCtl)
     {
         // FIXME: RMB click still selects an item, WTF?
-        // setVisible(false) prevents dropping child widgets into the tab and also tab deletion
         setAcceptedMouseButtons(Qt::NoButton);
-        //currFlags &= ~ItemIsSelectable;
-        //currFlags &= ~ItemIsFocusable;
 
         // To access TabControl resizing handles
         setZValue(-1.0);
+
+        if (auto tabCtl = dynamic_cast<CEGUI::TabControl*>(_widget->getParent()->getParent()))
+            setVisible(tabCtl->getTabCount() > 0 && tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex()) == _widget);
     }
 
-    // Move the active tab of the TabControl to front
+    // Move the active tab of the TabControl to front and hide inactive tab manipulators
     if (auto tabCtl = dynamic_cast<CEGUI::TabControl*>(_widget))
     {
-        if (tabCtl->getTabCount())
+        const size_t tabCount = tabCtl->getTabCount();
+        if (tabCount)
         {
+            const size_t selectedIdx = tabCtl->getSelectedTabIndex();
             // Reselect tab to update visibility. CEED deserialization may load it when it is not desired.
-            // TODO CEGUI: add selected tab as a TabColtrol's property instead, CEED will restore it when deserialize!
-            tabCtl->setSelectedTabAtIndex(tabCtl->getSelectedTabIndex());
-            QString tabPath = CEGUIUtils::getRelativePath(tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex()), tabCtl);
-            if (auto tab = getManipulatorByPath(tabPath))
-                tab->moveToFront();
+            // TODO CEGUI: add selected tab as a TabControl property instead, CEED will restore it on deserialize!
+            tabCtl->setSelectedTabAtIndex(selectedIdx);
+            for (size_t i = 0; i < tabCount; ++i)
+            {
+                const QString tabPath = CEGUIUtils::getRelativePath(tabCtl->getTabContentsAtIndex(i), tabCtl);
+                if (auto tab = getManipulatorByPath(tabPath))
+                {
+                    const bool isActive = (i == selectedIdx);
+                    tab->setVisible(isActive);
+                    if (isActive) tab->moveToFront();
+                }
+            }
         }
     }
 

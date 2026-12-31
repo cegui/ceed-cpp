@@ -309,7 +309,10 @@ void WidgetHierarchyTreeView::selectionChanged(const QItemSelection& selected, c
     }
 
     for (auto manipulator : newSelectedManipulators)
+    {
+        manipulator->ensureTabVisible();
         manipulator->setSelected(true);
+    }
 
     scene->endBatchSelection();
     widget->ignoreSelectionChangesInScene(false);

@@ -198,13 +198,7 @@ void LayoutScene::setupActionsForTabControl()
                 QStringList widgetPaths;
                 widgetPaths.push_back(CEGUIUtils::stringToQString(tabBtn->getTargetWindow()->getNamePath()));
                 _visualMode.getEditor().getUndoStack()->push(new LayoutDeleteCommand(_visualMode, std::move(widgetPaths)));
-
-                if (tabCtl->getTabCount())
-                {
-                    const auto& tabPath = tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex())->getNamePath();
-                    if (auto tab = getManipulatorByPath(CEGUIUtils::stringToQString(tabPath)))
-                        tab->moveToFront();
-                }
+                _contextMenuWidget->updateFromWidget(false, false);
             }
         });
 
@@ -230,6 +224,7 @@ void LayoutScene::setupActionsForTabControl()
             if (!props.empty())
             {
                 clearSelection();
+                tab->ensureTabVisible();
                 tab->setSelected(true);
                 qobject_cast<Application*>(qApp)->getMainWindow()->focusOnProperty(*props.begin());
             }
@@ -253,9 +248,7 @@ void LayoutScene::setupActionsForTabControl()
 
                 const size_t i = tabCtl->getSelectedTabIndex();
                 tabCtl->setSelectedTabAtIndex((i == 0) ? (tabCount - 1) : (i - 1));
-                const auto& tabPath = tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex())->getNamePath();
-                if (auto tab = getManipulatorByPath(CEGUIUtils::stringToQString(tabPath)))
-                    tab->moveToFront();
+                _contextMenuWidget->updateFromWidget(false, false);
             }
         });
 
@@ -277,9 +270,7 @@ void LayoutScene::setupActionsForTabControl()
 
                 const size_t i = tabCtl->getSelectedTabIndex();
                 tabCtl->setSelectedTabAtIndex((i == tabCount - 1) ? 0 : (i + 1));
-                const auto& tabPath = tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex())->getNamePath();
-                if (auto tab = getManipulatorByPath(CEGUIUtils::stringToQString(tabPath)))
-                    tab->moveToFront();
+                _contextMenuWidget->updateFromWidget(false, false);
             }
         });
 
@@ -299,9 +290,7 @@ void LayoutScene::setupActionsForTabControl()
             if (auto tabBtn = dynamic_cast<CEGUI::TabButton*>(child))
             {
                 tabCtl->setSelectedTab(tabBtn->getTargetWindow()->getName());
-                const auto& tabPath = tabCtl->getTabContentsAtIndex(tabCtl->getSelectedTabIndex())->getNamePath();
-                if (auto tab = getManipulatorByPath(CEGUIUtils::stringToQString(tabPath)))
-                    tab->moveToFront();
+                _contextMenuWidget->updateFromWidget(false, false);
             }
         });
 
@@ -896,8 +885,13 @@ void LayoutScene::selectWidgetsByPaths(const std::set<QString>& paths)
 
     _batchSelection = true;
     for (const QString& path : paths)
+    {
         if (auto manipulator = getManipulatorByPath(path))
+        {
+            manipulator->ensureTabVisible();
             manipulator->setSelected(true);
+        }
+    }
     _batchSelection = false;
     emit selectionChanged();
 }
