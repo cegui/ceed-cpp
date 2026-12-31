@@ -182,7 +182,7 @@ void CEGUIManager::loadProject(const QString& filePath)
     {
         QMessageBox::critical(qobject_cast<Application*>(qApp)->getMainWindow(),
                               "Error when opening project",
-                              QString("It seems project at path '%s' doesn't exist or you don't have rights to open it.").arg(filePath));
+                              QString("It seems project at path '%1' doesn't exist or you don't have rights to open it.").arg(filePath));
         currentProject.reset();
         return;
     }

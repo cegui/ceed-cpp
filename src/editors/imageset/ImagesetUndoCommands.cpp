@@ -555,7 +555,7 @@ ImagesetChangeAutoScaledCommand::ImagesetChangeAutoScaledCommand(ImagesetVisualM
     , _oldAutoScaled(oldAutoScaled)
     , _newAutoScaled(newAutoScaled)
 {
-    setText(QString("Imageset auto scaled changed to %s").arg(_newAutoScaled));
+    setText(QString("Imageset auto scaled changed to %1").arg(_newAutoScaled));
 }
 
 void ImagesetChangeAutoScaledCommand::undo()
@@ -578,7 +578,7 @@ bool ImagesetChangeAutoScaledCommand::mergeWith(const QUndoCommand* other)
     if (!otherCmd || _newAutoScaled != otherCmd->_oldAutoScaled) return false;
 
     _newAutoScaled = otherCmd->_newAutoScaled;
-    setText(QString("Imageset auto scaled changed to %s").arg(_newAutoScaled));
+    setText(QString("Imageset auto scaled changed to %1").arg(_newAutoScaled));
     return true;
 }
 
