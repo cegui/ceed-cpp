@@ -30,6 +30,7 @@
 #include "src/ui/dialogs/ProjectSettingsDialog.h"
 #include "src/ui/dialogs/MultiplePossibleFactoriesDialog.h"
 #include "src/ui/dialogs/SettingsDialog.h"
+#include "src/ui/StartPage.h"
 #include "src/ui/ProjectManager.h"
 #include "src/ui/FileSystemBrowser.h"
 #include "src/ui/UndoViewer.h"
@@ -112,6 +113,11 @@ MainWindow::MainWindow(QWidget *parent) :
 
     setupToolbars();
 
+    _startPage = new StartPage({ ui->actionOpenProject, ui->actionNewProject, ui->actionOpenFile }, this);
+    ui->verticalLayout_3->addWidget(_startPage);
+    connect(_startPage, &StartPage::projectRequested, this, &MainWindow::openRecentProject);
+    connect(_startPage, &StartPage::fileRequested, this, &MainWindow::openRecentFile);
+
     // Setup dynamic menus
 
     recentlyUsedProjects = new RecentlyUsedMenuEntry("Projects", this);
@@ -182,6 +188,8 @@ MainWindow::MainWindow(QWidget *parent) :
         }
         tabsMenuSeparator = nullptr;
     });
+
+    updateStartPage();
 
     // Restore geometry and state of this window from QSettings
 
@@ -446,6 +454,23 @@ void MainWindow::updateProjectDependentUI(CEGUIProject* newProject)
     ui->actionCloseProject->setEnabled(isProjectLoaded);
     ui->actionProjectSettings->setEnabled(isProjectLoaded);
     ui->actionReloadResources->setEnabled(isProjectLoaded);
+
+    _startPage->setLoadedProject(isProjectLoaded ? newProject->filePath : QString());
+    updateStartPage();
+}
+
+void MainWindow::updateStartPage()
+{
+    const bool isEmpty = (ui->tabs->count() == 0);
+    ui->tabs->setVisible(!isEmpty);
+    _startPage->setVisible(isEmpty);
+    if (!isEmpty) return;
+
+    QStringList projects;
+    recentlyUsedProjects->getRecentlyUsed(projects);
+    QStringList files;
+    recentlyUsedFiles->getRecentlyUsed(files);
+    _startPage->setRecent(projects, files);
 }
 
 // Asks before another project replaces the loaded one.
@@ -876,6 +901,7 @@ void MainWindow::closeEditorTab(EditorBase* editor)
     if (tabIndex >= 0) ui->tabs->removeTab(tabIndex);
 
     activeEditors.erase(it);
+    updateStartPage();
 }
 
 // Attempts to close all tabs that require a project opened.
@@ -1438,6 +1464,10 @@ void MainWindow::initEditor(EditorBasePtr editor)
     // NB: intentionally before ui->tabs->... to make getEditorForTab() in on_tabs_currentChanged() work
     auto editorPtr = editor.get();
     activeEditors.push_back(std::move(editor));
+
+    // Show the tab widget before adding the tab because a hidden editor cannot take focus
+    _startPage->hide();
+    ui->tabs->show();
 
     const int newTabIdx = ui->tabs->addTab(editorPtr->getWidget(), editorPtr->getLabelText());
     ui->tabs->setTabToolTip(newTabIdx, filePath);

@@ -17,6 +17,7 @@ class SettingsDialog;
 class RecentlyUsedMenuEntry;
 class CEGUIProject;
 class QtnPropertyBase;
+class StartPage;
 class QLabel;
 typedef std::unique_ptr<class EditorBase> EditorBasePtr;
 typedef std::unique_ptr<class EditorFactoryBase> EditorFactoryBasePtr;
@@ -132,6 +133,7 @@ private:
 
     void setupToolbars();
     void setupToolbar(QToolBar* toolBar);
+    void updateStartPage();
 
     void updateProjectDependentUI(CEGUIProject* newProject);
     bool confirmProjectReplacing();
@@ -152,6 +154,7 @@ private:
     FileSystemBrowser* fsBrowser = nullptr;
     UndoViewer* undoViewer = nullptr;
     QDockWidget* propertyDockWidget = nullptr;
+    StartPage* _startPage = nullptr;
     SettingsDialog* settingsDialog = nullptr;
     RecentlyUsedMenuEntry* recentlyUsedFiles = nullptr;
     RecentlyUsedMenuEntry* recentlyUsedProjects = nullptr;
