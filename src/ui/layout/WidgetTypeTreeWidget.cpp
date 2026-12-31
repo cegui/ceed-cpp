@@ -1,9 +1,7 @@
 #include "src/ui/layout/WidgetTypeTreeWidget.h"
+#include "src/ui/layout/WidgetTypes.h"
 #include "src/cegui/CEGUIManager.h"
 #include "qevent.h"
-#include "qmimedata.h"
-#include "qpainter.h"
-#include "qdrag.h"
 #include "qbuffer.h"
 
 WidgetTypeTreeWidget::WidgetTypeTreeWidget(QWidget* parent)
@@ -12,29 +10,10 @@ WidgetTypeTreeWidget::WidgetTypeTreeWidget(QWidget* parent)
     setDragEnabled(true);
 }
 
-// Shamelessly stolen from CELE2 by Paul D Turner (GPLv3)
 void WidgetTypeTreeWidget::startDrag(Qt::DropActions /*supportedActions*/)
 {
-    auto item = currentItem();
-    QString widgetType = item->text(0);
-    QString look = item->parent() ? item->parent()->text(0) : "";
-    widgetType = look.isEmpty() ? widgetType : (look + "/" + widgetType);
-
-    QMimeData* mimeData = new QMimeData();
-    mimeData->setData("application/x-ceed-widget-type", widgetType.toUtf8());
-
-    QPixmap pixmap(75, 40);
-    QPainter painter(&pixmap);
-    painter.eraseRect(0, 0, 75, 40);
-    painter.setBrush(Qt::DiagCrossPattern);
-    painter.drawRect(0, 0, 74, 39);
-    painter.end();
-
-    QDrag drag(this);
-    drag.setMimeData(mimeData);
-    drag.setPixmap(pixmap);
-    drag.setHotSpot(QPoint(0, 0));
-    drag.exec(Qt::CopyAction);
+    if (currentItem() && WidgetTypes::drag(this, currentItem()->data(0, Qt::UserRole).toString()))
+        emit widgetCreated();
 }
 
 bool WidgetTypeTreeWidget::viewportEvent(QEvent* event)
@@ -42,17 +21,12 @@ bool WidgetTypeTreeWidget::viewportEvent(QEvent* event)
     if (event->type() == QEvent::ToolTip)
     {
         auto item = itemAt(static_cast<QHelpEvent*>(event)->pos());
-        if (item && !item->childCount())
+        if (item && !item->data(0, Qt::UserRole).toString().isEmpty())
         {
-            const QString skin = item->parent() ? item->parent()->text(0) : "__no_skin__";
-            const QString widgetType = item->text(0);
-
-            const bool hasSkin = (skin != "__no_skin__");
-
-            const QString fullWidgetType = hasSkin ? (skin + "/" + widgetType) : widgetType;
+            const QString fullWidgetType = item->data(0, Qt::UserRole).toString();
 
             QString tooltipText;
-            if (widgetType == "TabButton")
+            if (fullWidgetType.endsWith("/TabButton"))
                 tooltipText += "Can't render a preview as this is an autowidget, it requires a parent to be rendered.";
             else
             {

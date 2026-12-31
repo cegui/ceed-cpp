@@ -8,9 +8,15 @@
 
 class WidgetTypeTreeWidget : public QTreeWidget
 {
+    Q_OBJECT
+
 public:
 
     WidgetTypeTreeWidget(QWidget* parent = nullptr);
+
+signals:
+
+    void widgetCreated();
 
 protected:
 
