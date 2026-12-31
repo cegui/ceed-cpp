@@ -6,11 +6,11 @@
 LineEditWithClearButton::LineEditWithClearButton(QWidget* parent)
     : QLineEdit(parent)
 {
-    auto icon = QPixmap(":/icons/widgets/edit-clear.png");
+    auto icon = QIcon(":/icons/widgets/edit-clear.png");
 
     button = new QToolButton(this);
     button->setIcon(icon);
-    button->setIconSize(icon.size());
+    button->setIconSize(QSize(16, 16));
     button->setCursor(Qt::ArrowCursor);
     button->setStyleSheet("QToolButton { border: none; padding: 0px; }");
     button->hide();

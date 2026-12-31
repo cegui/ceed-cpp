@@ -11,6 +11,9 @@ QT       += core gui widgets opengl openglwidgets xml network
 TARGET = ceed
 TEMPLATE = app
 
+# ThemedIconEngine is a Qt plugin linked into the program
+DEFINES += QT_STATICPLUGIN
+
 # The following define makes your compiler emit warnings if you use
 # any feature of Qt which has been marked as deprecated (the exact warnings
 # depend on your compiler). Please consult the documentation of the
@@ -108,6 +111,7 @@ SOURCES += \
     src/ui/imageset/ImageEntry.cpp \
     src/ui/imageset/ImagesetEntry.cpp \
     src/util/Utils.cpp \
+    src/util/ThemedIconEngine.cpp \
     src/ui/ResizableRectItem.cpp \
     src/ui/ResizingHandle.cpp \
     src/editors/imageset/ImagesetUndoCommands.cpp \
@@ -210,6 +214,7 @@ HEADERS += \
     src/ui/imageset/ImageEntry.h \
     src/ui/imageset/ImagesetEntry.h \
     src/util/Utils.h \
+    src/util/ThemedIconEngine.h \
     src/ui/ResizableRectItem.h \
     src/ui/ResizingHandle.h \
     src/editors/imageset/ImagesetUndoCommands.h \

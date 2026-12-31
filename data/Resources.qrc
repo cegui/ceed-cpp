@@ -114,5 +114,41 @@
         <file>icons/anchors/Anchors.png</file>
         <file>icons/layout_editing/SelectParent.png</file>
         <file>icons/actions/screenshot.png</file>
+        <file>icons/actions/hide_panels.png</file>
+        <file>icons/actions/search.png</file>
+        <file>icons/layout_editing/eye.png</file>
+        <file>icons/layout_editing/eye_off.png</file>
+        <file>icons/layout_editing/show_lc_handles.png</file>
+        <file>icons/layout_editing/split_code.png</file>
+        <file>icons/layout_editing/swap_resolution.png</file>
+        <file>icons/layout_editing/view_grid.png</file>
+        <file>icons/property_inspecting/changed.png</file>
+        <file>icons/property_inspecting/star.png</file>
+        <file>icons/property_inspecting/star_filled.png</file>
+        <file>icons/widget_types/button.png</file>
+        <file>icons/widget_types/checkbox.png</file>
+        <file>icons/widget_types/combobox.png</file>
+        <file>icons/widget_types/default.png</file>
+        <file>icons/widget_types/drag.png</file>
+        <file>icons/widget_types/editbox.png</file>
+        <file>icons/widget_types/grid.png</file>
+        <file>icons/widget_types/hbox.png</file>
+        <file>icons/widget_types/image.png</file>
+        <file>icons/widget_types/list.png</file>
+        <file>icons/widget_types/menu.png</file>
+        <file>icons/widget_types/multiline.png</file>
+        <file>icons/widget_types/progress.png</file>
+        <file>icons/widget_types/radio.png</file>
+        <file>icons/widget_types/scrollbar.png</file>
+        <file>icons/widget_types/scrollpane.png</file>
+        <file>icons/widget_types/slider.png</file>
+        <file>icons/widget_types/spinner.png</file>
+        <file>icons/widget_types/table.png</file>
+        <file>icons/widget_types/tabs.png</file>
+        <file>icons/widget_types/text.png</file>
+        <file>icons/widget_types/tooltip.png</file>
+        <file>icons/widget_types/tree.png</file>
+        <file>icons/widget_types/vbox.png</file>
+        <file>icons/widget_types/window.png</file>
     </qresource>
 </RCC>
