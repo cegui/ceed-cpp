@@ -5,6 +5,8 @@
 #include "src/ui/CEGUIGraphicsScene.h"
 #include "src/cegui/CEGUIManager.h" //!!!for OpenGL context! TODO: encapsulate?
 #include "qboxlayout.h"
+#include "qmessagebox.h"
+#include "qtimer.h"
 #include <CEGUI/Window.h>
 #include <CEGUI/WindowManager.h>
 #include <CEGUI/GUIContext.h>
@@ -33,9 +35,21 @@ void LayoutPreviewerMode::activate(MainWindow& mainWindow, bool editorActivated)
     // Activate CEGUI OpenGL context for possible imagery cache FBOs creation
     CEGUIManager::Instance().makeOpenGLContextCurrent();
 
-    // Lets clone so we don't affect the layout at all
+    // Load a copy so the edited layout is untouched and internal widgets and empty grid cells are kept
     auto currentRootWidget = static_cast<LayoutEditor&>(_editor).getVisualMode()->getRootWidget();
-    rootWidget = currentRootWidget ? currentRootWidget->clone() : nullptr;
+    if (currentRootWidget)
+    {
+        try
+        {
+            auto& windowManager = CEGUI::WindowManager::getSingleton();
+            rootWidget = windowManager.loadLayoutFromString(windowManager.getLayoutAsString(*currentRootWidget));
+        }
+        catch (const std::exception& e)
+        {
+            const QString reason = e.what();
+            QTimer::singleShot(0, this, [reason]() { QMessageBox::warning(nullptr, "Can't preview the layout", reason); });
+        }
+    }
     ceguiWidget->getScene()->getCEGUIContext()->setRootWindow(rootWidget);
 
     CEGUIManager::Instance().doneOpenGLContextCurrent();
