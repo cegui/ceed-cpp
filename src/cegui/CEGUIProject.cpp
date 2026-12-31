@@ -1,6 +1,6 @@
 #include "src/cegui/CEGUIProject.h"
 #include "src/cegui/CEGUIProjectItem.h"
-#include "src/Application.h"
+#include <qapplication.h>
 #include <qdir.h>
 #include <qdom.h>
 #include <qtextstream.h>
@@ -137,7 +137,7 @@ bool CEGUIProject::save(const QString& newFilePath)
         QFile prevFile(filePath);
         if (!prevFile.rename(filePath + ".bak"))
         {
-            QMessageBox::critical(qobject_cast<Application*>(qApp)->getMainWindow(),
+            QMessageBox::critical(QApplication::activeWindow(),
                                   "Error saving project!",
                                   "CEED encountered an error trying to save the project file " + filePath);
             return false;
@@ -156,7 +156,7 @@ bool CEGUIProject::save(const QString& newFilePath)
     }
 
     // Something went wrong, show error and restore backup
-    QMessageBox::critical(qobject_cast<Application*>(qApp)->getMainWindow(),
+    QMessageBox::critical(QApplication::activeWindow(),
                           "Error saving project!",
                           "CEED encountered an error trying to save the project file " + filePath);
 
