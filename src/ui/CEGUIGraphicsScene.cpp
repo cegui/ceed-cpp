@@ -207,6 +207,7 @@ QImage CEGUIGraphicsScene::getCEGUIScreenshot()
     if (!ceguiContext) return QImage();
 
     drawCEGUIContextInternal();
+    if (!_fbo) return QImage();
 
     QImage result = _fbo->toImage();
 

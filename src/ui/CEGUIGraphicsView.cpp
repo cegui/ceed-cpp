@@ -176,7 +176,7 @@ void CEGUIGraphicsView::wheelEvent(QWheelEvent* event)
     if (_injectInput)
     {
         auto ctx = static_cast<CEGUIGraphicsScene*>(scene())->getCEGUIContext();
-        handled = ctx->injectMouseWheelChange(static_cast<float>(event->angleDelta().y()));
+        handled = ctx->injectMouseWheelChange(static_cast<float>(event->angleDelta().y()) / 120.f);
     }
 
     if (!handled) ResizableGraphicsView::wheelEvent(event);
