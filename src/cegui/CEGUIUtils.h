@@ -27,6 +27,9 @@ namespace CEGUIUtils
     bool serializeWidget(const CEGUI::Window& widget, QDataStream& stream, bool recursive);
     CEGUI::Window* deserializeWidget(QDataStream& stream, CEGUI::Window* parent = nullptr, size_t index = std::numeric_limits<size_t>().max());
 
+    void setupNewChild(CEGUI::Window& parent, CEGUI::Window& widget);
+    size_t minNormalChildIndex(const CEGUI::Window& parent);
+    void moveChildToIndex(CEGUI::Window* widget, size_t targetIndex);
     void addChild(CEGUI::Window* parent, CEGUI::Window* widget);
     bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index);
     void removeChild(CEGUI::Window* widget);

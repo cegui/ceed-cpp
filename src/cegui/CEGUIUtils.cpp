@@ -1,6 +1,8 @@
 #include "src/cegui/CEGUIUtils.h"
 #include "src/cegui/CEGUIManager.h" //!!!for OpenGL context! TODO: encapsulate?
 #include <CEGUI/widgets/GridLayoutContainer.h>
+#include <CEGUI/widgets/ItemEntry.h>
+#include <CEGUI/widgets/ItemListBase.h>
 #include <CEGUI/CoordConverter.h>
 #include <CEGUI/ColourRect.h>
 #include <CEGUI/WindowManager.h>
@@ -262,7 +264,7 @@ CEGUI::Window* deserializeWidget(QDataStream& stream, CEGUI::Window* parent, siz
     return widget;
 }
 
-static void setupNewChild(CEGUI::Window& parent, CEGUI::Window& widget)
+void setupNewChild(CEGUI::Window& parent, CEGUI::Window& widget)
 {
     if (widget.getText().empty())
     {
@@ -273,13 +275,108 @@ static void setupNewChild(CEGUI::Window& parent, CEGUI::Window& widget)
     }
 }
 
+size_t minNormalChildIndex(const CEGUI::Window& parent)
+{
+    if (dynamic_cast<const CEGUI::GridLayoutContainer*>(&parent)) return 0;
+    size_t firstNormal = 0;
+    for (size_t i = 0; i < parent.getChildCount(); ++i)
+        if (parent.getChildAtIndex(i)->isAutoWindow())
+            firstNormal = i + 1;
+    return firstNormal;
+}
+
+static void moveTabToIndex(CEGUI::TabControl& tabCtl, CEGUI::Window* tab, size_t targetIndex)
+{
+    const size_t count = tabCtl.getTabCount();
+    if (count < 2) return;
+    targetIndex = std::min(targetIndex, count - 1);
+
+    std::vector<CEGUI::Window*> order;
+    order.reserve(count);
+    CEGUI::Window* selected = tabCtl.getTabContentsAtIndex(tabCtl.getSelectedTabIndex());
+    for (size_t i = 0; i < count; ++i)
+        if (auto w = tabCtl.getTabContentsAtIndex(i); w != tab)
+            order.push_back(w);
+    order.insert(order.begin() + static_cast<ptrdiff_t>(targetIndex), tab);
+
+    bool same = true;
+    for (size_t i = 0; i < count; ++i)
+        if (tabCtl.getTabContentsAtIndex(i) != order[i]) { same = false; break; }
+    if (same) return;
+
+    // TabControl has no tab reorder API so re-adding restores both button and content order
+    for (auto w : order) tabCtl.removeTab(w->getName());
+    for (auto w : order) tabCtl.addTab(w);
+    if (selected) tabCtl.setSelectedTab(selected->getName());
+}
+
+void moveChildToIndex(CEGUI::Window* widget, size_t targetIndex)
+{
+    auto realParent = widget ? widget->getParent() : nullptr;
+    if (!realParent) return;
+
+    if (auto tabCtl = dynamic_cast<CEGUI::TabControl*>(realParent->getParent());
+        tabCtl && realParent->getName() == CEGUI::TabControl::ContentPaneName)
+    {
+        moveTabToIndex(*tabCtl, widget, targetIndex);
+        return;
+    }
+
+    if (!widget->isAutoWindow())
+        targetIndex = std::max(targetIndex, minNormalChildIndex(*realParent));
+
+    const size_t count = realParent->getChildCount();
+    if (count < 2) return;
+    targetIndex = std::min(targetIndex, count - 1);
+
+    const size_t currIndex = realParent->getChildIndex(widget);
+    if (currIndex != targetIndex)
+    {
+        const size_t destIndex = (targetIndex > currIndex) ? (targetIndex + 1) : targetIndex;
+        realParent->moveChildToIndex(currIndex, destIndex);
+    }
+
+    // ItemListBase lays out ItemEntry children from its separate list rather than Element::d_children
+    if (auto ilb = dynamic_cast<CEGUI::ItemListBase*>(realParent); ilb && !ilb->isSortEnabled())
+    {
+        if (auto entry = dynamic_cast<CEGUI::ItemEntry*>(widget))
+        {
+            const CEGUI::ItemEntry* nextEntry = nullptr;
+            const size_t itemPos = realParent->getChildIndex(widget);
+            for (size_t i = itemPos + 1; i < realParent->getChildCount(); ++i)
+            {
+                if (auto e = dynamic_cast<CEGUI::ItemEntry*>(realParent->getChildAtIndex(i)))
+                {
+                    nextEntry = e;
+                    break;
+                }
+            }
+            const size_t desiredListPos = nextEntry ? ilb->getItemIndex(nextEntry) : ilb->getItemCount();
+            const size_t currentListPos = ilb->getItemIndex(entry);
+            if (currentListPos != desiredListPos && currentListPos + 1 != desiredListPos)
+            {
+                realParent->removeChild(entry);
+                if (nextEntry)
+                    ilb->insertItem(entry, nextEntry);
+                else
+                    ilb->addItem(entry);
+                const size_t newCurr = realParent->getChildIndex(widget);
+                if (newCurr != itemPos)
+                {
+                    const size_t dest = (itemPos > newCurr) ? (itemPos + 1) : itemPos;
+                    realParent->moveChildToIndex(newCurr, dest);
+                }
+            }
+        }
+    }
+}
+
 void addChild(CEGUI::Window* parent, CEGUI::Window* widget)
 {
     if (!parent || !widget) return;
 
     // Activate CEGUI OpenGL context for possible imagery cache FBO manipulations
     CEGUIManager::Instance().makeOpenGLContextCurrent();
-    setupNewChild(*parent, *widget);
     parent->addChild(widget);
     CEGUIManager::Instance().doneOpenGLContextCurrent();
 }
@@ -301,11 +398,19 @@ bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index)
 
     // Activate CEGUI OpenGL context for possible imagery cache FBO manipulations
     CEGUIManager::Instance().makeOpenGLContextCurrent();
-    setupNewChild(*parent, *widget);
-    if (index < parent->getChildCount())
-        parent->addChildAtIndex(widget, index);
+    if (dynamic_cast<CEGUI::GridLayoutContainer*>(parent))
+    {
+        if (index < parent->getChildCount())
+            parent->addChildAtIndex(widget, index);
+        else
+            parent->addChild(widget);
+    }
     else
+    {
         parent->addChild(widget);
+        if (index != std::numeric_limits<size_t>().max())
+            moveChildToIndex(widget, index);
+    }
     CEGUIManager::Instance().doneOpenGLContextCurrent();
 
     return true;

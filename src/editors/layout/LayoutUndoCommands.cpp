@@ -6,6 +6,7 @@
 #include "src/ui/layout/WidgetHierarchyItem.h"
 #include "src/cegui/CEGUIUtils.h"
 #include <CEGUI/widgets/GridLayoutContainer.h>
+#include <CEGUI/widgets/TabControl.h>
 #include <CEGUI/WindowRendererManager.h>
 #include <CEGUI/WindowFactoryManager.h>
 #include <CEGUI/WindowManager.h>
@@ -454,6 +455,7 @@ void LayoutCreateCommand::redo()
     LayoutManipulator* manipulator;
     if (parent)
     {
+        CEGUIUtils::setupNewChild(*parent->getWidget(), *widget);
         // Insert first to get valid GUI context for the widget
         CEGUIUtils::insertChild(parent->getWidget(), widget, _indexInParent);
         manipulator = parent->createChildManipulator(widget);
@@ -875,10 +877,11 @@ LayoutMoveInHierarchyCommand::LayoutMoveInHierarchyCommand(LayoutVisualMode& vis
             ++afterTargetPos;
         }
 
-        // Remember initial position and size
+        // Remember initial position, size and visibility
         auto widget = _visualMode.getScene()->getManipulatorByPath(rec.oldParentPath + '/' + rec.oldName)->getWidget();
         rec.oldPos = widget->getPosition();
         rec.oldSize = widget->getSize();
+        rec.oldVisible = widget->isVisible();
     }
 
     if (_records.size() == 1)
@@ -913,12 +916,11 @@ void LayoutMoveInHierarchyCommand::undo()
             widgetManipulator->updatePropertiesFromWidget({"Name"});
         }
 
-        // Restore initial position and size if necessary
-        // TODO: is LC the only possible reason of pos & size change when reparenting?
-        //if (newParentManipulator->isLayoutContainer())
+        // Restore initial position, size and visibility
         {
             CEGUIUtils::setWidgetArea(widgetManipulator->getWidget(), rec.oldPos, rec.oldSize);
-            widgetManipulator->updatePropertiesFromWidget({"Size", "Position", "Area"});
+            widgetManipulator->getWidget()->setVisible(rec.oldVisible);
+            widgetManipulator->updatePropertiesFromWidget({"Size", "Position", "Area", "Visible"});
         }
 
         if (oldParentManipulator != newParentManipulator)
@@ -926,12 +928,13 @@ void LayoutMoveInHierarchyCommand::undo()
             // Add it to the old CEGUI parent widget and sort out the manipulators
             CEGUIUtils::addChild(oldParentManipulator->getWidget(), widgetManipulator->getWidget());
             widgetManipulator->setParentItem(oldParentManipulator);
+            if (auto tabCtl = dynamic_cast<CEGUI::TabControl*>(oldParentManipulator->getWidget()); tabCtl && rec.oldVisible)
+                tabCtl->setSelectedTab(widgetManipulator->getWidget()->getName());
+            else
+                widgetManipulator->getWidget()->setVisible(rec.oldVisible);
         }
 
-        const size_t currIndex = widgetManipulator->getWidgetIndexInParent();
-        const size_t destIndex = rec.oldChildIndex > currIndex ? rec.oldChildIndex + 1 : rec.oldChildIndex;
-        if (destIndex <= oldParentManipulator->getWidget()->getChildCount())
-            oldParentManipulator->getWidget()->moveChildToIndex(currIndex, destIndex);
+        CEGUIUtils::moveChildToIndex(widgetManipulator->getWidget(), rec.oldChildIndex);
 
         // Update widget and its previous parent (the second is mostly for the layout container case)
         widgetManipulator->updateFromWidget(true, true);
@@ -984,8 +987,10 @@ void LayoutMoveInHierarchyCommand::redo()
             }
         }
 
-        if (rec.newChildIndex <= newParentManipulator->getWidget()->getChildCount())
-            newParentManipulator->getWidget()->moveChildToIndex(widgetManipulator->getWidget(), rec.newChildIndex);
+        const size_t currIndex = widgetManipulator->getWidgetIndexInParent();
+        const size_t targetIndex = (oldParentManipulator == newParentManipulator && currIndex < rec.newChildIndex)
+                ? (rec.newChildIndex - 1) : rec.newChildIndex;
+        CEGUIUtils::moveChildToIndex(widgetManipulator->getWidget(), targetIndex);
 
         // Update widget and its previous parent (the second is mostly for the layout container case)
         widgetManipulator->updateFromWidget(true, true);

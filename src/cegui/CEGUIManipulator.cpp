@@ -812,8 +812,12 @@ QString CEGUIManipulator::getWidgetPath(bool excludeAutoWidgets) const
 
 size_t CEGUIManipulator::getWidgetChildCount() const
 {
-    //???handle auto-containers for TabControl and ScrollablePane?
-    return _widget ? _widget->getChildCount() : 0;
+    if (!_widget) return 0;
+    if (auto tabControl = dynamic_cast<CEGUI::TabControl*>(_widget))
+        return tabControl->getTabCount();
+    if (auto scrollablePane = dynamic_cast<CEGUI::ScrollablePane*>(_widget))
+        return scrollablePane->getContentPane()->getChildCount();
+    return _widget->getChildCount();
 }
 
 size_t CEGUIManipulator::getWidgetIndexInParent() const

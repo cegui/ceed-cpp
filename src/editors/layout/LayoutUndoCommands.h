@@ -249,9 +249,10 @@ public:
         QString oldName;
         QString newName;
 
-        // Layout container may change these values of widgets parented into it
+        // Layout container or TabControl may change these values when a widget is parented into it
         CEGUI::UVector2 oldPos;
         CEGUI::USize oldSize;
+        bool oldVisible = true;
     };
 
     LayoutMoveInHierarchyCommand(LayoutVisualMode& visualMode, std::vector<Record>&& records, const QString& newParentPath);

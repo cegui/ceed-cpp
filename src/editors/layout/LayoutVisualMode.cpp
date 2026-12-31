@@ -15,6 +15,8 @@
 #include <qstandardpaths.h>
 #include "src/Application.h"
 #include <CEGUI/WindowManager.h>
+#include <CEGUI/widgets/TabControl.h>
+#include <CEGUI/widgets/ScrollablePane.h>
 #include <qboxlayout.h>
 #include <qtoolbar.h>
 #include <qmimedata.h>
@@ -393,6 +395,9 @@ bool LayoutVisualMode::moveWidgetsInHierarchy(const QStringList& paths, const La
     const size_t childCount = newParentManipulator->getWidgetChildCount();
     if (newChildIndex > childCount)
         newChildIndex = childCount;
+    if (auto parentWidget = newParentManipulator->getWidget();
+        parentWidget && !dynamic_cast<const CEGUI::TabControl*>(parentWidget) && !dynamic_cast<const CEGUI::ScrollablePane*>(parentWidget))
+        newChildIndex = std::max(newChildIndex, CEGUIUtils::minNormalChildIndex(*parentWidget));
 
     std::vector<LayoutMoveInHierarchyCommand::Record> records;
     std::unordered_set<QString> usedNames;
