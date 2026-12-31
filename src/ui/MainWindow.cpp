@@ -1032,8 +1032,8 @@ EditorBasePtr MainWindow::createEditorForFile(const QString& absolutePath)
             else
             {
                 ret.reset(new NoEditor(absolutePath,
-                                       tr("You failed to choose an editor to open '%s' with (project relative path: '%s')."
-                                          ).arg(absolutePath).arg(projectRelativePath)));
+                                       tr("You failed to choose an editor to open '%1' with (project relative path: '%2')."
+                                          ).arg(absolutePath, projectRelativePath)));
             }
         }
     }
