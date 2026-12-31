@@ -75,6 +75,7 @@ private slots:
 
     bool on_actionQuit_triggered();
     void on_actionStatusbar_toggled(bool arg1);
+    void on_actionCommandPalette_triggered();
     void on_actionOpenProject_triggered();
     void on_actionFullScreen_triggered();
     void on_actionQuickstartGuide_triggered();

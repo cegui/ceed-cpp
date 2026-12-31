@@ -30,13 +30,20 @@
 #include "src/ui/dialogs/ProjectSettingsDialog.h"
 #include "src/ui/dialogs/MultiplePossibleFactoriesDialog.h"
 #include "src/ui/dialogs/SettingsDialog.h"
+#include "src/ui/CommandPalette.h"
 #include "src/ui/StartPage.h"
+#include "src/ui/layout/LayoutManipulator.h"
+#include "src/ui/layout/LayoutScene.h"
+#include "src/ui/CEGUIGraphicsView.h"
+#include "src/editors/layout/LayoutVisualMode.h"
 #include "src/ui/ProjectManager.h"
 #include "src/ui/FileSystemBrowser.h"
 #include "src/ui/UndoViewer.h"
 #include "QtnProperty/PropertyWidget.h"
 #include <qclipboard.h>
 #include <qlabel.h>
+#include <qmenubar.h>
+#include <qpointer.h>
 
 // TODO: here for now, move to more appropriate place once it is created
 #include "QtnProperty/PropertyView.h"
@@ -475,6 +482,81 @@ void MainWindow::updateStartPage()
     QStringList files;
     recentlyUsedFiles->getRecentlyUsed(files);
     _startPage->setRecent(projects, files);
+}
+
+static void collectMenuCommands(const QWidget& menu, const QString& prefix, std::vector<CommandPalette::Command>& commands)
+{
+    const auto actions = menu.actions();
+    for (QAction* action : actions)
+    {
+        if (action->isSeparator() || !action->isEnabled() || !action->isVisible()) continue;
+
+        QString text = action->text();
+        text.replace("&&", "\n").remove('&').replace('\n', '&');
+
+        if (action->menu())
+        {
+            // Names in submenus like "New" are too short to be understood alone
+            const bool isMenuBar = (qobject_cast<const QMenuBar*>(&menu) != nullptr);
+            collectMenuCommands(*action->menu(), isMenuBar ? QString() : text + ": ", commands);
+            continue;
+        }
+
+        QPointer<QAction> safeAction(action);
+        commands.push_back({ prefix + text, action->shortcut().toString(QKeySequence::NativeText), action->icon(),
+                             [safeAction]() { if (safeAction) safeAction->trigger(); } });
+    }
+}
+
+void MainWindow::on_actionCommandPalette_triggered()
+{
+    std::vector<CommandPalette::Command> commands;
+    collectMenuCommands(*menuBar(), QString(), commands);
+
+    const auto docks = findChildren<QDockWidget*>(Qt::FindDirectChildrenOnly);
+    for (QDockWidget* dock : docks)
+    {
+        if (dockWidgetArea(dock) == Qt::NoDockWidgetArea) continue;
+        QPointer<QDockWidget> safeDock(dock);
+        commands.push_back({ "Show Panel: " + dock->windowTitle(), QString(), QIcon(),
+                             [safeDock]() { if (safeDock) { safeDock->show(); safeDock->raise(); } } });
+    }
+
+    if (auto project = CEGUIManager::Instance().getCurrentProject())
+    {
+        const QStringList paths = projectManager->getFilePaths();
+        for (const QString& path : paths)
+            commands.push_back({ QFileInfo(path).fileName(), project->getRelativePathOf(path), QIcon(":/icons/actions/open_file.png"),
+                                 [this, path]() { openEditorTab(path); } });
+    }
+
+    auto layoutEditor = dynamic_cast<LayoutEditor*>(currentEditor);
+    if (layoutEditor && layoutEditor->getVisualMode()->isVisible())
+    {
+        auto visualMode = layoutEditor->getVisualMode();
+        std::vector<LayoutManipulator*> widgets;
+        if (auto root = visualMode->getScene()->getRootWidgetManipulator())
+        {
+            root->getChildLayoutManipulators(widgets, true);
+            widgets.insert(widgets.begin(), root);
+        }
+        for (const LayoutManipulator* widget : widgets)
+        {
+            if (widget->shouldBeSkipped()) continue;
+            const QString path = widget->getWidgetPath();
+            commands.push_back({ path, widget->getWidgetType(), QIcon(":/icons/project_items/layout.png"), [visualMode, path]()
+            {
+                auto manipulator = visualMode->getScene()->getManipulatorByPath(path);
+                if (!manipulator) return;
+                visualMode->getScene()->clearSelection();
+                visualMode->getScene()->selectWidgetsByPaths({ path });
+                visualMode->getView()->ensureVisible(manipulator);
+            } });
+        }
+    }
+
+    CommandPalette palette(std::move(commands), this);
+    if (auto command = palette.choose()) command->run();
 }
 
 // Asks before another project replaces the loaded one.

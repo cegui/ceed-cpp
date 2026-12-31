@@ -178,6 +178,8 @@
     <property name="title">
      <string>&amp;View</string>
     </property>
+    <addaction name="actionCommandPalette"/>
+    <addaction name="separator"/>
     <addaction name="actionStatusbar"/>
     <addaction name="separator"/>
     <addaction name="actionZoomIn"/>
@@ -272,6 +274,7 @@
    <addaction name="actionZoomReset"/>
    <addaction name="separator"/>
    <addaction name="actionFullScreen"/>
+   <addaction name="actionCommandPalette"/>
   </widget>
   <widget class="QToolBar" name="toolBarProject">
    <property name="windowTitle">
@@ -293,6 +296,18 @@
    </property>
    <property name="text">
     <string>About</string>
+   </property>
+  </action>
+  <action name="actionCommandPalette">
+   <property name="icon">
+    <iconset resource="../data/Resources.qrc">
+     <normaloff>:/icons/actions/search.png</normaloff>:/icons/actions/search.png</iconset>
+   </property>
+   <property name="text">
+    <string>Search Commands, Files and Widgets...</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+P</string>
    </property>
   </action>
   <action name="actionLicense">

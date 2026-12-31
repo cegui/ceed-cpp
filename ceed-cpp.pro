@@ -74,6 +74,7 @@ SOURCES += \
     src/ui/dialogs/KeySequenceDialog.cpp \
     src/ui/UndoViewer.cpp \
     src/ui/StartPage.cpp \
+    src/ui/CommandPalette.cpp \
     src/ui/widgets/BitmapEditorWidget.cpp \
     src/cegui/CEGUIManager.cpp \
     src/cegui/CEGUIProject.cpp \
@@ -154,6 +155,7 @@ HEADERS += \
     src/ui/ProjectManager.h \
     src/ui/MainWindow.h \
     src/ui/StartPage.h \
+    src/ui/CommandPalette.h \
     src/ui/CEGUIWidget.h \
     src/ui/CEGUIGraphicsView.h \
     src/ui/CEGUIGraphicsScene.h \
