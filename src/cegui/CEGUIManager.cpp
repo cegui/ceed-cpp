@@ -13,6 +13,7 @@
 #include "src/util/Utils.h"
 #include "src/Application.h"
 #include <CEGUI/CEGUI.h>
+#include <CEGUI/CommonDialogs/Module.h>
 #include <CEGUI/text/FreeTypeFont.h>
 #include <CEGUI/RendererModules/OpenGL/GL3Renderer.h>
 #include <CEGUI/RendererModules/OpenGL/ViewportTarget.h>
@@ -257,6 +258,7 @@ void CEGUIManager::ensureCEGUIInitialized()
     try
     {
         renderer = &CEGUI::OpenGL3Renderer::bootstrapSystem();
+        initialiseCEGUICommonDialogs();
     }
     catch (const std::exception& e)
     {
@@ -625,6 +627,7 @@ void CEGUIManager::cleanCEGUIResources()
 
     // The previous call removes all Window factories, including the stock ones like DefaultWindow. Lets add them back.
     CEGUI::System::getSingleton().addStandardWindowFactories();
+    initialiseCEGUICommonDialogs();
     CEGUI::System::getSingleton().getRenderer()->destroyAllTextures();
 
     doneOpenGLContextCurrent();
@@ -742,6 +745,20 @@ QStringList CEGUIManager::getAvailableImages() const
     return images;
 }
 
+// Follows aliases and Falagard mappings because WindowFactoryManager::isFactoryPresent() ignores missing base factories
+static bool hasRegisteredWindowFactory(const CEGUI::WindowFactoryManager& wfm, CEGUI::String type)
+{
+    for (int depth = 0; depth < 32; ++depth)
+    {
+        type = wfm.getDereferencedAliasType(type);
+        if (wfm.isFalagardMappedType(type))
+            type = wfm.getFalagardMappingForType(type).d_baseType;
+        else
+            return wfm.isFactoryPresent(type);
+    }
+    return false;
+}
+
 // Retrieves all mappings (string names) of all widgets that can be created
 // see syncProjectToCEGUIInstance
 void CEGUIManager::getAvailableWidgetsBySkin(std::map<QString, QStringList>& out) const
@@ -757,17 +774,22 @@ void CEGUIManager::getAvailableWidgetsBySkin(std::map<QString, QStringList>& out
 
     const QString ceedInternalEditingPrefix = getEditorIDStringPrefix();
 
-    auto it = CEGUI::WindowFactoryManager::getSingleton().getFalagardMappingIterator();
+    auto& wfm = CEGUI::WindowFactoryManager::getSingleton();
+    auto it = wfm.getFalagardMappingIterator();
     while (!it.isAtEnd())
     {
-        const QString windowType = CEGUIUtils::stringToQString(it.getCurrentValue().d_windowType);
+        const CEGUI::String& mappedType = it.getCurrentValue().d_windowType;
+        if (hasRegisteredWindowFactory(wfm, mappedType))
+        {
+            const QString windowType = CEGUIUtils::stringToQString(mappedType);
 
-        auto sepPos = windowType.indexOf('/');
-        assert(sepPos >= 0);
-        const QString look = windowType.left(sepPos);
-        const QString widget = windowType.mid(sepPos + 1);
-        if (!look.startsWith(ceedInternalEditingPrefix))
-            out[look].append(widget);
+            auto sepPos = windowType.indexOf('/');
+            assert(sepPos >= 0);
+            const QString look = windowType.left(sepPos);
+            const QString widget = windowType.mid(sepPos + 1);
+            if (!look.startsWith(ceedInternalEditingPrefix))
+                out[look].append(widget);
+        }
 
         ++it;
     }

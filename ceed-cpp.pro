@@ -273,11 +273,11 @@ INCLUDEPATH += $$PWD/3rdParty/QtnProperty/QtnProperty
 INCLUDEPATH += $$PWD/3rdParty/CEGUI/include $$PWD/3rdParty/CEGUI/dependencies/include
 CONFIG(debug, debug|release) {
     CEGUI_BIN_DIR = $$PWD/3rdParty/CEGUI/bin/debug
-    win32: LIBS += -lCEGUIBase-9999_d -lCEGUIOpenGLRenderer-9999_d
-    else: LIBS += -lCEGUIBase-9999 -lCEGUIOpenGLRenderer-9999
+    win32: LIBS += -lCEGUIBase-9999_d -lCEGUIOpenGLRenderer-9999_d -lCEGUICommonDialogs-9999_d
+    else: LIBS += -lCEGUIBase-9999 -lCEGUIOpenGLRenderer-9999 -lCEGUICommonDialogs-9999
 } else {
     CEGUI_BIN_DIR = $$PWD/3rdParty/CEGUI/bin/release
-    LIBS += -lCEGUIBase-9999 -lCEGUIOpenGLRenderer-9999
+    LIBS += -lCEGUIBase-9999 -lCEGUIOpenGLRenderer-9999 -lCEGUICommonDialogs-9999
 }
 LIBS += -L"$$PWD/3rdParty/CEGUI/lib" -L"$$CEGUI_BIN_DIR" # Bin is for DLL searching when debugging
 
