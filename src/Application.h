@@ -21,6 +21,8 @@ public:
     Application(int& argc, char** argv);
     virtual ~Application() override;
 
+    virtual bool notify(QObject* receiver, QEvent* event) override;
+
     MainWindow* getMainWindow() { return _mainWindow; }
     Settings* getSettings() const { return _settings; }
     QNetworkAccessManager* getNetworkManager() const { return _network; }
@@ -57,6 +59,7 @@ private:
     QString _defaultStyleName;
     bool _isDarkTheme = false;
     bool _applyingTheme = false;
+    bool _showingError = false;
 };
 
 #endif // APPLICATION_H

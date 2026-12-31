@@ -21,6 +21,8 @@
 #include <QtNetwork/qnetworkreply.h>
 #include <qurl.h>
 #include <qmessagebox.h>
+#include <qtimer.h>
+#include <qdebug.h>
 #include <qdesktopservices.h>
 #include <qjsondocument.h>
 #include <qjsonobject.h>
@@ -98,7 +100,6 @@ Application::Application(int& argc, char** argv)
     _mainWindow->show();
     _mainWindow->raise();
     _mainWindow->activateWindow();
-    _mainWindow->setWindowState(_mainWindow->windowState() | Qt::WindowState::WindowActive);
 
     checkUpdateResults();
 
@@ -133,6 +134,32 @@ Application::Application(int& argc, char** argv)
             }
         }
     });
+}
+
+// CEGUI reports invalid values with exceptions so catch them here instead of aborting the editor
+bool Application::notify(QObject* receiver, QEvent* event)
+{
+    try
+    {
+        return QApplication::notify(receiver, event);
+    }
+    catch (const std::exception& e)
+    {
+        const QString message = e.what();
+        qWarning().noquote() << "Unhandled exception:" << message;
+
+        if (!_showingError)
+        {
+            _showingError = true;
+            QTimer::singleShot(0, this, [this, message]()
+            {
+                QMessageBox::warning(_mainWindow, "Action failed", "The last action failed and may be incomplete:\n\n" + message);
+                _showingError = false;
+            });
+        }
+    }
+
+    return true;
 }
 
 Application::~Application()
