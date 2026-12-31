@@ -63,12 +63,7 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
     }
 
     if (helpLabel)
-    {
         viewport()->stackUnder(helpLabel);
-
-        // FIXME QTBUG(?): setting this in ResizableGraphicsView breaks the color for a layout visual mode help overlay
-        helpLabel->setStyleSheet("background : rgba(32, 32, 32, 128); color : rgba(255, 255, 255, 255)");
-    }
 
     setDragMode(RubberBandDrag);
     Application* app = qobject_cast<Application*>(qApp);

@@ -64,7 +64,7 @@ bool WidgetTypeTreeWidget::viewportEvent(QEvent* event)
                 }
             }
 
-            item->setToolTip(0, QString("<small>Drag to the layout to create!</small><br/>%1").arg(tooltipText));
+            item->setToolTip(0, QString("Drag to the layout to create!<br/>%1").arg(tooltipText));
         }
     }
 

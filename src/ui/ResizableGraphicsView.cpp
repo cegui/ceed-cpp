@@ -23,7 +23,10 @@ ResizableGraphicsView::ResizableGraphicsView(QWidget *parent)
     auto fontCopy = helpLabel->font();
     fontCopy.setPointSize(10);
     helpLabel->setFont(fontCopy);
-    helpLabel->setStyleSheet("background : rgba(32, 32, 32, 128)");
+    // Uses explicit Window/WindowText roles so a parent view's Dark background role cannot override the stylesheet text colour
+    helpLabel->setBackgroundRole(QPalette::Window);
+    helpLabel->setForegroundRole(QPalette::WindowText);
+    helpLabel->setStyleSheet("background: rgba(24, 24, 24, 200); color: #f0f0f0; padding: 6px 8px;");
     helpLabel->setVisible(false);
 }
 
