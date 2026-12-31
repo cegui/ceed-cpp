@@ -66,7 +66,7 @@ void SettingEntryEditorBase::resetToDefaultValue()
 SettingEntryEditorString::SettingEntryEditorString(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::String));
+    assert(entry.defaultValue().canConvert<QString>());
 
     entryWidget = new QLineEdit();
     entryWidget->setToolTip(entry.getHelp());
@@ -94,7 +94,7 @@ void SettingEntryEditorString::onChange(const QString& text)
 SettingEntryEditorInt::SettingEntryEditorInt(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::Int));
+    assert(entry.defaultValue().canConvert<int>());
 
     entryWidget = new QLineEdit();
     entryWidget->setToolTip(entry.getHelp());
@@ -135,7 +135,7 @@ void SettingEntryEditorInt::onChange(const QString& text)
 SettingEntryEditorFloat::SettingEntryEditorFloat(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::Double));
+    assert(entry.defaultValue().canConvert<double>());
 
     entryWidget = new QLineEdit();
     entryWidget->setToolTip(entry.getHelp());
@@ -176,7 +176,7 @@ void SettingEntryEditorFloat::onChange(const QString& text)
 SettingEntryEditorCheckbox::SettingEntryEditorCheckbox(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::Bool));
+    assert(entry.defaultValue().canConvert<bool>());
 
     entryWidget = new QCheckBox();
     entryWidget->setToolTip(entry.getHelp());
@@ -185,7 +185,7 @@ SettingEntryEditorCheckbox::SettingEntryEditorCheckbox(SettingsEntry& entry)
 
     updateValueInUI();
 
-    connect(entryWidget, &QCheckBox::stateChanged, this, &SettingEntryEditorCheckbox::onChange);
+    connect(entryWidget, &QCheckBox::toggled, this, &SettingEntryEditorCheckbox::onChange);
 }
 
 void SettingEntryEditorCheckbox::updateValueInUI()
@@ -204,7 +204,7 @@ void SettingEntryEditorCheckbox::onChange(bool state)
 SettingEntryEditorColour::SettingEntryEditorColour(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::Color));
+    assert(entry.defaultValue().canConvert<QColor>());
 
     entryWidget = new ColourButton();
     entryWidget->setToolTip(entry.getHelp());
@@ -232,7 +232,7 @@ void SettingEntryEditorColour::onChange(const QColor& colour)
 SettingEntryEditorPen::SettingEntryEditorPen(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::Pen));
+    assert(entry.defaultValue().canConvert<QPen>());
 
     entryWidget = new PenButton();
     entryWidget->setToolTip(entry.getHelp());
@@ -260,7 +260,7 @@ void SettingEntryEditorPen::onChange(const QPen& pen)
 SettingEntryEditorKeySequence::SettingEntryEditorKeySequence(SettingsEntry& entry)
     : SettingEntryEditorBase(entry)
 {
-    assert(entry.defaultValue().canConvert(QVariant::KeySequence));
+    assert(entry.defaultValue().canConvert<QKeySequence>());
 
     entryWidget = new KeySequenceButton();
     entryWidget->setToolTip(entry.getHelp());

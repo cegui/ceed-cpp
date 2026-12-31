@@ -61,7 +61,7 @@ void ImagesetEditor::initialize()
                                       QString("Parsing '%1' failed, it's most likely not a valid XML file. "
                                       "Constructing empty imageset instead (if you save you will override the invalid data!). "
                                       ).arg(_filePath),
-                                      QMessageBox::Ok);
+                                      QMessageBox::StandardButtons(QMessageBox::Ok));
             }
 
             QDomElement xmlRoot = doc.createElement("Imageset");

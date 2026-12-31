@@ -1509,7 +1509,8 @@ void LayoutScene::dragEnterEvent(QGraphicsSceneDragDropEvent* event)
         {
             if (auto view = dynamic_cast<ResizableGraphicsView*>(event->source()->parentWidget()))
             {
-                QMouseEvent mouseEvent(QMouseEvent::MouseButtonRelease, view->mapFromScene(event->scenePos()), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+                const QPointF localPos = view->mapFromScene(event->scenePos());
+                QMouseEvent mouseEvent(QEvent::MouseButtonRelease, localPos, view->mapToGlobal(localPos), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
                 view->mouseReleaseEvent(&mouseEvent);
             }
         }

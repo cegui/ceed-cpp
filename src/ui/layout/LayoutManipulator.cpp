@@ -19,6 +19,7 @@
 #include <qdrag.h>
 #include <qtimer.h>
 #include <qiodevice.h>
+#include <utility>
 
 void LayoutManipulator::removeNestedManipulators(std::set<LayoutManipulator*>& manipulators)
 {
@@ -447,7 +448,7 @@ bool LayoutManipulator::dropChildren(QGraphicsSceneDragDropEvent* event, size_t 
                 // - All subsequent items from the same parent keep relative position to the first item
                 const auto dropOffset = event->scenePos() - scenePos();
 
-                for (const QString& widgetPath : qAsConst(widgetPaths))
+                for (const QString& widgetPath : std::as_const(widgetPaths))
                 {
                     auto manipulator = _visualMode.getScene()->getManipulatorByPath(widgetPath);
                     if (!manipulator) continue;
