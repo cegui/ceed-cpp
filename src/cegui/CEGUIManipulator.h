@@ -49,6 +49,7 @@ public:
     virtual void notifyResizeStarted() override;
     virtual void notifyResizeProgress(QPointF newPos, QSizeF newSize) override;
     virtual void notifyResizeFinished(QPointF newPos, QSizeF newSize) override;
+    void hideWhileDragging(QGraphicsItem* item) const;
     virtual void notifyMoveStarted() override;
     virtual void notifyMoveProgress(QPointF newPos) override;
     virtual void notifyMoveFinished(QPointF newPos) override;

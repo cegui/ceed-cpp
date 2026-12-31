@@ -93,6 +93,7 @@ protected:
     void setupActionsForTabControl();
 
     void updateStatusMessage();
+    bool cancelDragging();
 
     bool onCEGUIGeometryChanged(const CEGUI::EventArgs& args);
     void syncManipulatorsWithWidgets();

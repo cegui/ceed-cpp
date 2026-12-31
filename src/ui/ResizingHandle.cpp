@@ -130,6 +130,9 @@ QVariant ResizingHandle::itemChange(GraphicsItemChange change, const QVariant& v
     }
     else if (change == ItemPositionChange)
     {
+        if (!_ignoreGeometryChanges && parentResizable->moveInProgress())
+            return pos();
+
         // This is the money code
         // Changing position of the handle resizes the whole resizable
         if (!_ignoreGeometryChanges && !parentResizable->resizeInProgress())

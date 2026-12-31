@@ -362,8 +362,7 @@ QRectF CEGUIManipulator::getParentSceneRect() const
 
     if (_widget->getParent())
     {
-        //const CEGUI::Rectf& parentRect = _widget->getParent()->getUnclippedInnerRect().get();
-        const CEGUI::Rectf& parentRect = _widget->getParent()->getChildContentArea(_widget->isNonClient()).get();
+        const CEGUI::Rectf parentRect = _widget->getParent()->getChildContentArea(_widget->isNonClient()).get();
         return QRectF(static_cast<qreal>(parentRect.left()),
                       static_cast<qreal>(parentRect.top()),
                       static_cast<qreal>(parentRect.getWidth()),
@@ -516,16 +515,12 @@ void CEGUIManipulator::notifyResizeStarted()
     _resizeStartPixelSize = _widget->getPixelSize();
 
     for (QGraphicsItem* childItem : childItems())
-    {
-        if (dynamic_cast<CEGUIManipulator*>(childItem))
-            childItem->setVisible(false);
-    }
+        hideWhileDragging(childItem);
 
     // Hide siblings in the same layout container
     if (isInLayoutContainer())
         for (auto item : parentItem()->childItems())
-            if (item != this && dynamic_cast<CEGUIManipulator*>(item))
-                item->setVisible(false);
+            if (item != this) hideWhileDragging(item);
 }
 
 static inline void roundPointFloor(QPointF& point)
@@ -626,10 +621,15 @@ void CEGUIManipulator::notifyMoveStarted()
     _prevPos = _widget->getPosition();
 
     for (QGraphicsItem* childItem : childItems())
-    {
-        CEGUIManipulator* child = dynamic_cast<CEGUIManipulator*>(childItem);
-        if (child) child->setVisible(false);
-    }
+        hideWhileDragging(childItem);
+}
+
+// Hiding the grabbed item would stop dragging when several widgets are selected
+void CEGUIManipulator::hideWhileDragging(QGraphicsItem* item) const
+{
+    const QGraphicsItem* grabber = scene() ? scene()->mouseGrabberItem() : nullptr;
+    if (dynamic_cast<CEGUIManipulator*>(item) && item != grabber && !(grabber && item->isAncestorOf(grabber)))
+        item->setVisible(false);
 }
 
 void CEGUIManipulator::notifyMoveProgress(QPointF newPos)
@@ -655,8 +655,8 @@ void CEGUIManipulator::notifyMoveProgress(QPointF newPos)
     {
         auto baseSize = getBaseSize();
         deltaPos = CEGUI::UVector2(
-                    CEGUI::UDim(static_cast<float>(pixelDeltaPos.x()) / baseSize.d_width, 0.f),
-                    CEGUI::UDim(static_cast<float>(pixelDeltaPos.y()) / baseSize.d_height, 0.f));
+                    CEGUI::UDim(qFuzzyIsNull(baseSize.d_width) ? 0.f : static_cast<float>(pixelDeltaPos.x()) / baseSize.d_width, 0.f),
+                    CEGUI::UDim(qFuzzyIsNull(baseSize.d_height) ? 0.f : static_cast<float>(pixelDeltaPos.y()) / baseSize.d_height, 0.f));
     }
 
     _widget->setPosition(_prevPos + deltaPos);

@@ -400,6 +400,9 @@ bool LayoutScene::deleteWidgetByPath(const QString& widgetPath)
 
     auto parentManipulator = dynamic_cast<LayoutManipulator*>(manipulator->parentItem());
 
+    // Clear selection before detaching so selectionChanged does not see a half-destroyed widget
+    clearSelection();
+
     manipulator->detach();
     delete manipulator;
 
@@ -509,10 +512,11 @@ void LayoutScene::normalizePositionOfSelectedWidgets()
 
         if (toRelative)
         {
-            rec.newPos.d_x.d_scale = (rec.oldPos.d_x.d_offset + rec.oldPos.d_x.d_scale * baseSize.d_width) / baseSize.d_width;
-            rec.newPos.d_x.d_offset = 0.f;
-            rec.newPos.d_y.d_scale = (rec.oldPos.d_y.d_offset + rec.oldPos.d_y.d_scale * baseSize.d_height) / baseSize.d_height;
-            rec.newPos.d_y.d_offset = 0.f;
+            rec.newPos = rec.oldPos;
+            if (baseSize.d_width > 0.f)
+                rec.newPos.d_x = CEGUI::UDim(rec.oldPos.d_x.d_offset / baseSize.d_width + rec.oldPos.d_x.d_scale, 0.f);
+            if (baseSize.d_height > 0.f)
+                rec.newPos.d_y = CEGUI::UDim(rec.oldPos.d_y.d_offset / baseSize.d_height + rec.oldPos.d_y.d_scale, 0.f);
         }
         else
         {
@@ -560,10 +564,11 @@ void LayoutScene::normalizeSizeOfSelectedWidgets()
         if (toRelative) // command id was base + 10
         {
             const auto baseSize = manipulator->getBaseSize();
-            rec.newSize.d_width.d_scale = pixelSize.d_width / baseSize.d_width;
-            rec.newSize.d_width.d_offset = 0.f;
-            rec.newSize.d_height.d_scale = pixelSize.d_height / baseSize.d_height;
-            rec.newSize.d_height.d_offset = 0.f;
+            rec.newSize = rec.oldSize;
+            if (baseSize.d_width > 0.f)
+                rec.newSize.d_width = CEGUI::UDim(pixelSize.d_width / baseSize.d_width, 0.f);
+            if (baseSize.d_height > 0.f)
+                rec.newSize.d_height = CEGUI::UDim(pixelSize.d_height / baseSize.d_height, 0.f);
         }
         else // command id was base + 11
         {
@@ -879,6 +884,13 @@ void LayoutScene::onSelectionChanged()
 
     // Only one selected anchor item at a time is allowed
     QGraphicsItem* selectedAnchorItem = getCurrentAnchorItem();
+    if (!selectedWidgets.empty() && selectedAnchorItem && !isAnchorItem(mouseGrabberItem()))
+    {
+        _batchSelection = true;
+        deselectAllAnchorItems();
+        _batchSelection = false;
+        selectedAnchorItem = nullptr;
+    }
 
     // Update status message. Don't interfere with an anchor handle's message.
     if (!selectedAnchorItem)
@@ -1233,6 +1245,13 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
 {
     float minX, maxX, minY, maxY;
     if (!item || !getAnchorValues(minX, maxX, minY, maxY)) return;
+
+    // A rubber band can select anchor handles together with widgets so ignore anchor moves while dragging a widget
+    if ((mouseGrabberItem() && mouseGrabberItem() != item) || _anchorTarget->moveInProgress())
+    {
+        newPos = item->pos();
+        return;
+    }
 
     // Snap to siblings (before limiting to ensure that limits are respected)
 
@@ -1660,6 +1679,44 @@ void LayoutScene::keyPressEvent(QKeyEvent* event)
     CEGUIGraphicsScene::keyPressEvent(event);
 }
 
+// Restores the geometry from before the current mouse move or resize
+bool LayoutScene::cancelDragging()
+{
+    auto grabber = mouseGrabberItem();
+    if (!grabber || !_rootManipulator) return false;
+
+    std::vector<CEGUIManipulator*> manipulators;
+    _rootManipulator->getChildManipulators(manipulators, true);
+    manipulators.push_back(_rootManipulator);
+    manipulators.erase(std::remove_if(manipulators.begin(), manipulators.end(), [](const CEGUIManipulator* manipulator)
+    {
+        return !manipulator->isMoveStarted() && !manipulator->isResizeStarted() &&
+               !manipulator->moveInProgress() && !manipulator->resizeInProgress();
+    }), manipulators.end());
+    if (manipulators.empty()) return false;
+
+    grabber->ungrabMouse();
+
+    for (auto manipulator : manipulators)
+    {
+        manipulator->endMoving();
+        manipulator->endResizing();
+
+        if (manipulator->isResizeStarted())
+            CEGUIUtils::setWidgetArea(manipulator->getWidget(), manipulator->getStartPosition(), manipulator->getStartSize());
+        else if (manipulator->isMoveStarted())
+            manipulator->getWidget()->setPosition(manipulator->getStartPosition());
+
+        manipulator->resetMove();
+        manipulator->resetResize();
+        manipulator->updateFromWidget(false, true);
+        manipulator->updatePropertiesFromWidget({"Size", "Position", "Area"});
+    }
+
+    updateAnchorItems();
+    return true;
+}
+
 void LayoutScene::keyReleaseEvent(QKeyEvent* event)
 {
     bool handled = false;
@@ -1670,7 +1727,11 @@ void LayoutScene::keyReleaseEvent(QKeyEvent* event)
     }
     else if (event->key() == Qt::Key_Escape)
     {
-        if (!selectedItems().isEmpty())
+        if (cancelDragging())
+        {
+            handled = true;
+        }
+        else if (!selectedItems().isEmpty())
         {
             clearSelection();
             handled = true;
@@ -1717,6 +1778,24 @@ void LayoutScene::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
     {
         _anchorTarget->endResizing();
         selectedWidgets.insert(_anchorTarget);
+    }
+
+    // End dragging on all manipulators because a handle can lose selection while dragged
+    if (_rootManipulator)
+    {
+        std::vector<CEGUIManipulator*> manipulators;
+        _rootManipulator->getChildManipulators(manipulators, true);
+        manipulators.push_back(_rootManipulator);
+        for (auto manipulator : manipulators)
+        {
+            if (!manipulator->isMoveStarted() && !manipulator->isResizeStarted() &&
+                !manipulator->moveInProgress() && !manipulator->resizeInProgress()) continue;
+
+            manipulator->endMoving();
+            manipulator->endResizing();
+            if (auto layoutManipulator = dynamic_cast<LayoutManipulator*>(manipulator))
+                selectedWidgets.insert(layoutManipulator);
+        }
     }
 
     std::vector<LayoutMoveCommand::Record> move;

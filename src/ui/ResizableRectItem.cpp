@@ -374,6 +374,9 @@ QVariant ResizableRectItem::itemChange(GraphicsItemChange change, const QVariant
     }
     else if (change == ItemPositionChange)
     {
+        if (!_ignoreGeometryChanges && _resizeInProgress)
+            return pos();
+
         if (!_ignoreGeometryChanges && !_moveInProgress)
             beginMoving();
 

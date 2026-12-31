@@ -7,6 +7,7 @@
 #include <CEGUI/CoordConverter.h>
 #include <CEGUI/Window.h>
 #include <qactiongroup.h>
+#include <algorithm>
 
 AnchorPopupMenu::AnchorPopupMenu(LayoutScene& scene, QWidget* parent)
     : QWidget(parent)
@@ -348,8 +349,8 @@ void AnchorPopupMenu::showEvent(QShowEvent* event)
     if (!_scene.getAnchorValues(minX, maxX, minY, maxY)) return;
 
     const QRectF parentRect = _scene.getAnchorTarget()->getParentSceneRect();
-    const float toleranceX = 1.f / static_cast<float>(parentRect.width()) - std::numeric_limits<float>().epsilon();
-    const float toleranceY = 1.f / static_cast<float>(parentRect.height()) - std::numeric_limits<float>().epsilon();
+    const float toleranceX = 1.f / std::max(1.f, static_cast<float>(parentRect.width())) - std::numeric_limits<float>().epsilon();
+    const float toleranceY = 1.f / std::max(1.f, static_cast<float>(parentRect.height())) - std::numeric_limits<float>().epsilon();
 
     if (compareFloat(minX, 0.f, toleranceX) && compareFloat(maxX, 0.f, toleranceX))
         ui->actionParentLeft->setChecked(true);
