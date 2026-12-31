@@ -98,6 +98,14 @@ void StartPage::setLoadedProject(const QString& path)
             QFileInfo(path).completeBaseName().toHtmlEscaped(), QDir::toNativeSeparators(path).toHtmlEscaped()));
 }
 
+static bool sameFilePath(const QString& a, const QString& b)
+{
+    if (a.isEmpty() || b.isEmpty()) return false;
+    if (QDir::cleanPath(a) == QDir::cleanPath(b)) return true;
+    const QFileInfo infoA(a), infoB(b);
+    return infoA.exists() && infoB.exists() && infoA == infoB;
+}
+
 void StartPage::setRecent(const QStringList& projects, const QStringList& files)
 {
     fillRecentList(_projects, projects, QIcon(":/icons/project_items/folder.png"));
@@ -105,7 +113,7 @@ void StartPage::setRecent(const QStringList& projects, const QStringList& files)
     {
         auto item = _projects->item(i);
         const QString path = item->data(Qt::UserRole).toString();
-        if (path.isEmpty() || QFileInfo(path) != QFileInfo(_loadedProjectPath)) continue;
+        if (!sameFilePath(path, _loadedProjectPath)) continue;
 
         QFont font = item->font();
         font.setBold(true);

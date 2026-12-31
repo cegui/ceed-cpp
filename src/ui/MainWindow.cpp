@@ -103,7 +103,16 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(projectManager, &ProjectManager::itemOpenRequested, this, &MainWindow::openEditorTab);
     projectManager->setFileOpenCheck([this](const QString& path)
     {
-        return std::any_of(activeEditors.begin(), activeEditors.end(), [&path](const EditorBasePtr& editor) { return QFileInfo(editor->getFilePath()) == QFileInfo(path); });
+        if (path.isEmpty()) return false;
+        const QFileInfo target(path);
+        return std::any_of(activeEditors.begin(), activeEditors.end(), [&path, &target](const EditorBasePtr& editor)
+        {
+            const QString editorPath = editor->getFilePath();
+            if (editorPath.isEmpty()) return false;
+            if (QDir::cleanPath(editorPath) == QDir::cleanPath(path)) return true;
+            const QFileInfo info(editorPath);
+            return target.exists() && info.exists() && info == target;
+        });
     });
 
     fsBrowser = new FileSystemBrowser(this);
