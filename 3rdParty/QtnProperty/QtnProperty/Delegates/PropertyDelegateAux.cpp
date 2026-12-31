@@ -56,7 +56,7 @@ void QtnSubItem::setPropertyDescriptionAsTooltip(
 		if (descr.isEmpty())
 			return property.displayName();
 
-		return descr;
+		return property.displayName() + "\n" + descr;
 	};
 }
 
