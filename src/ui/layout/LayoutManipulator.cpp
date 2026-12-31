@@ -63,7 +63,19 @@ LayoutManipulator::LayoutManipulator(LayoutVisualMode& visualMode, QGraphicsItem
 
 LayoutManipulator::~LayoutManipulator()
 {
+    if (_treeItem)
+    {
+        _treeItem->detachManipulator();
+        _treeItem = nullptr;
+    }
     QObject::disconnect(_absoluteModeConnection);
+}
+
+void LayoutManipulator::setTreeItem(WidgetHierarchyItem* treeItem)
+{
+    if (_treeItem && _treeItem != treeItem)
+        _treeItem->detachManipulator();
+    _treeItem = treeItem;
 }
 
 LayoutManipulator* LayoutManipulator::createChildManipulator(CEGUI::Window* childWidget)
@@ -269,9 +281,11 @@ void LayoutManipulator::detach(bool detachWidget, bool destroyWidget, bool recur
 
     if (_treeItem)
     {
-        auto index = _treeItem->index();
-        _treeItem->model()->removeRow(index.row(), index.parent());
+        auto treeItem = _treeItem;
         _treeItem = nullptr;
+        treeItem->detachManipulator();
+        auto index = treeItem->index();
+        treeItem->model()->removeRow(index.row(), index.parent());
     }
 
     // If this was root we have to inform the scene accordingly!

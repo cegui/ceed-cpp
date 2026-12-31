@@ -45,7 +45,7 @@ public:
     bool renameWidget(QString& newName);
 
     void setLocked(bool locked);
-    void setTreeItem(WidgetHierarchyItem* treeItem) { _treeItem = treeItem; }
+    void setTreeItem(WidgetHierarchyItem* treeItem);
     WidgetHierarchyItem* getTreeItem() const { return _treeItem; }
 
     void resetPen();

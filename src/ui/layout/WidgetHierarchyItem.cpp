@@ -23,6 +23,12 @@ WidgetHierarchyItem::WidgetHierarchyItem(LayoutManipulator* manipulator)
     setData(Qt::Unchecked, Qt::CheckStateRole);
 }
 
+WidgetHierarchyItem::~WidgetHierarchyItem()
+{
+    if (_manipulator && _manipulator->getTreeItem() == this)
+        _manipulator->setTreeItem(nullptr);
+}
+
 QStandardItem* WidgetHierarchyItem::clone() const
 {
     auto ret = new WidgetHierarchyItem(_manipulator);
