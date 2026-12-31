@@ -14,7 +14,6 @@
 #include <qopengltextureblitter.h>
 #include <qopenglcontext.h>
 #include <qopenglfunctions.h>
-#include <qtimer.h>
 #include <qevent.h>
 #include <qlabel.h>
 
@@ -36,6 +35,11 @@ CEGUIGraphicsView::CEGUIGraphicsView(QWidget *parent) :
     setDragMode(RubberBandDrag);
 
     blitter = new QOpenGLTextureBlitter();
+
+    _frameTimer.setSingleShot(true);
+    _frameTimer.setTimerType(Qt::PreciseTimer);
+    _frameTimer.setInterval(1000 / 60);
+    connect(&_frameTimer, &QTimer::timeout, this, &CEGUIGraphicsView::onFrameTimer);
 
     updateCheckerboardBrush();
 
@@ -81,6 +85,9 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF&)
     auto ceguiScene = static_cast<CEGUIGraphicsScene*>(scene());
     if (!ceguiScene) return;
 
+    // Start before drawing so the drawing time is part of the interval
+    if (continuousRendering) _frameTimer.start();
+
     const int contextWidth = static_cast<int>(ceguiScene->getContextWidth());
     const int contextHeight = static_cast<int>(ceguiScene->getContextHeight());
     QRect viewportRect(0, 0, contextWidth, contextHeight);
@@ -125,23 +132,21 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF&)
     painter->endNativePainting();
 
     CEGUI::WindowManager::getSingleton().cleanDeadPool();
+}
 
-    if (continuousRendering)
-    {
-        constexpr float desiredFPS = 60.f;
-        constexpr float frameTimeMsec = (desiredFPS <= 0.f) ? 0.f : (1000.0f / desiredFPS);
+// Drawing starts the timer again. A hidden view is not drawn, so its timer stops until it is shown.
+void CEGUIGraphicsView::onFrameTimer()
+{
+    auto ceguiScene = static_cast<CEGUIGraphicsScene*>(scene());
+    if (!continuousRendering || !ceguiScene || !viewport()->isVisible()) return;
 
-        const float lastDeltaMSec = static_cast<float>(ceguiScene->getLastDeltaMSec()); //???per-view?
-        const qint64 msecLeft = std::max(static_cast<qint64>(0), static_cast<qint64>(frameTimeMsec - lastDeltaMSec));
+    ceguiScene->injectCEGUITime();
 
-        // Direct call to update() from inside here doesn't seem to work, so we schedule a
-        // timer signal even if the time of the next frame has come.
-        QTimer::singleShot(msecLeft, this, [this]()
-        {
-            // Don't update the scene here, Qt 6 asserts if that is still pending in a hidden tab
-            viewport()->update();
-        });
-    }
+    // Updating the whole scene would also queue item updates that Qt can leave pending for a hidden tab
+    if (ceguiScene->isCEGUIRedrawNeeded())
+        viewport()->update();
+    else
+        _frameTimer.start();
 }
 
 void CEGUIGraphicsView::updateCheckerboardBrush()

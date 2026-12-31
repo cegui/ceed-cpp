@@ -2,6 +2,7 @@
 #define CEGUIGRAPHICSVIEW_H
 
 #include "src/ui/ResizableGraphicsView.h"
+#include <qtimer.h>
 
 // This is a final class, not suitable for subclassing. This views given scene using
 // QOpenGLWidget. It's designed to work with CEGUIGraphicsScene derived classes.
@@ -29,6 +30,7 @@ signals:
 private:
 
     void updateCheckerboardBrush();
+    void onFrameTimer();
 
     virtual void wheelEvent(QWheelEvent *event) override;
     virtual void mouseMoveEvent(QMouseEvent* event) override;
@@ -42,9 +44,10 @@ private:
 
     bool _injectInput = false;
 
-    // if true, we render always (possibly capped to some FPS) - suitable for live preview
+    // if true, CEGUI's time runs and its changes are drawn (capped to some FPS) - suitable for live preview
     // if false, we render only when update() is called - suitable for visual editing
     bool continuousRendering = true;
+    QTimer _frameTimer;
 };
 
 #endif // CEGUIGRAPHICSVIEW_H
