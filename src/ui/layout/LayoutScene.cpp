@@ -843,11 +843,22 @@ void LayoutScene::selectWidgetsByPaths(const std::set<QString>& paths)
 
 void LayoutScene::selectAllWidgets()
 {
-    _batchSelection = true;
+    beginBatchSelection();
     clearSelection();
     for (auto item : items())
         if (dynamic_cast<LayoutManipulator*>(item))
             item->setSelected(true);
+    endBatchSelection();
+}
+
+void LayoutScene::beginBatchSelection()
+{
+    _batchSelection = true;
+}
+
+void LayoutScene::endBatchSelection()
+{
+    if (!_batchSelection) return;
     _batchSelection = false;
     emit selectionChanged();
 }

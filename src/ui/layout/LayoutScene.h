@@ -62,6 +62,8 @@ public:
     void selectWidgetsByPaths(const std::set<QString>& paths);
     void selectAllWidgets();
     void ignoreSelectionChanges(bool ignore) { _ignoreSelectionChanges = ignore; }
+    void beginBatchSelection();
+    void endBatchSelection();
 
     bool isAnchorItem(QGraphicsItem* item) const;
     QGraphicsItem* getCurrentAnchorItem() const;

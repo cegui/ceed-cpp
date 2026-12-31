@@ -24,11 +24,11 @@ public slots:
     void editSelectedWidgetName();
     void expandChildrenOfSelected();
     void collapseChildrenOfSelected();
+    void setSelectedWidgetsLocked(bool locked, bool recursive);
 
 protected:
 
     LayoutManipulator* getManipulatorFromIndex(const QModelIndex& index) const;
-    void setSelectedWidgetsLocked(bool locked, bool recursive);
 
     virtual void selectionChanged(const QItemSelection& selected, const QItemSelection& deselected) override;
     virtual void contextMenuEvent(QContextMenuEvent* event) override;

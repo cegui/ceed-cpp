@@ -8,6 +8,7 @@
 #include "src/ui/layout/LayoutManipulator.h"
 #include "src/ui/layout/CreateWidgetDockWidget.h"
 #include "src/ui/layout/WidgetHierarchyDockWidget.h"
+#include "src/ui/layout/WidgetHierarchyTreeView.h"
 #include "src/util/Settings.h"
 #include "src/util/SettingsEntry.h"
 #include "src/util/Utils.h"
@@ -228,6 +229,15 @@ void LayoutVisualMode::createActiveStateConnections()
     _activeStateConnections.push_back(connect(actionRoundSize, &QAction::triggered, scene, &LayoutScene::roundSizeOfSelectedWidgets));
     _activeStateConnections.push_back(connect(actionMoveBackward, &QAction::triggered, [this]() { scene->moveSelectedWidgetsInParentWidgetLists(-1); }));
     _activeStateConnections.push_back(connect(actionMoveForward, &QAction::triggered, [this]() { scene->moveSelectedWidgetsInParentWidgetLists(+1); }));
+
+    auto app = qobject_cast<Application*>(qApp);
+    auto treeView = static_cast<WidgetHierarchyTreeView*>(hierarchyDockWidget->getTreeView());
+    _activeStateConnections.push_back(connect(app->getAction("layout/copy_widget_path"), &QAction::triggered, treeView, &WidgetHierarchyTreeView::copySelectedWidgetPaths));
+    _activeStateConnections.push_back(connect(app->getAction("layout/rename"), &QAction::triggered, treeView, &WidgetHierarchyTreeView::editSelectedWidgetName));
+    _activeStateConnections.push_back(connect(app->getAction("layout/lock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(true, false); }));
+    _activeStateConnections.push_back(connect(app->getAction("layout/unlock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(false, false); }));
+    _activeStateConnections.push_back(connect(app->getAction("layout/recursively_lock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(true, true); }));
+    _activeStateConnections.push_back(connect(app->getAction("layout/recursively_unlock_widget"), &QAction::triggered, treeView, [treeView]() { treeView->setSelectedWidgetsLocked(false, true); }));
     /*
         self.connectionGroup.add(self.focusPropertyInspectorFilterBoxAction, receiver = lambda: self.focusPropertyInspectorFilterBox())
     */

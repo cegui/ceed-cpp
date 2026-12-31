@@ -68,23 +68,13 @@ void WidgetHierarchyTreeView::setupContextMenu()
 
     Application* app = qobject_cast<Application*>(qApp);
 
+    // Global layout actions are connected by LayoutVisualMode only while this editor is active
     actionCopyWidgetPath = app->getAction("layout/copy_widget_path");
-    connect(actionCopyWidgetPath, &QAction::triggered, this, &WidgetHierarchyTreeView::copySelectedWidgetPaths);
-
     actionRename = app->getAction("layout/rename");
-    connect(actionRename, &QAction::triggered, this, &WidgetHierarchyTreeView::editSelectedWidgetName);
-
     actionLockWidget = app->getAction("layout/lock_widget");
-    connect(actionLockWidget, &QAction::triggered, this, [this]() { setSelectedWidgetsLocked(true, false); });
-
     actionUnlockWidget = app->getAction("layout/unlock_widget");
-    connect(actionUnlockWidget, &QAction::triggered, this, [this]() { setSelectedWidgetsLocked(false, false); });
-
     actionLockWidgetRecursively = app->getAction("layout/recursively_lock_widget");
-    connect(actionLockWidgetRecursively, &QAction::triggered, this, [this]() { setSelectedWidgetsLocked(true, true); });
-
     actionUnlockWidgetRecursively = app->getAction("layout/recursively_unlock_widget");
-    connect(actionUnlockWidgetRecursively, &QAction::triggered, this, [this]() { setSelectedWidgetsLocked(false, true); });
 
     actionExpandChildren = new QAction("Expand Children", this);
     connect(actionExpandChildren, &QAction::triggered, this, &WidgetHierarchyTreeView::expandChildrenOfSelected);
@@ -160,16 +150,19 @@ void WidgetHierarchyTreeView::collapseChildrenOfSelected()
 
 void WidgetHierarchyTreeView::setSelectedWidgetsLocked(bool locked, bool recursive)
 {
-    // It is possible that we will make superfluous lock actions if user selects widgets
-    // in a hierarchy (parent & child) and then does a recursive lock. This doesn't do anything
-    // harmful so we don't have any logic to prevent that.
     auto selection = selectedIndexes();
+    if (selection.empty()) return;
+
+    auto widget = dynamic_cast<WidgetHierarchyDockWidget*>(parentWidget()->parentWidget());
+    auto scene = widget ? widget->getVisualMode().getScene() : nullptr;
+    if (scene) scene->beginBatchSelection();
     for (const auto& index : selection)
     {
         auto item = static_cast<WidgetHierarchyItem*>(static_cast<QStandardItemModel*>(model())->itemFromIndex(index));
         if (item->getManipulator())
             item->setLocked(locked, recursive);
     }
+    if (scene) scene->endBatchSelection();
 }
 
 LayoutManipulator* WidgetHierarchyTreeView::getManipulatorFromIndex(const QModelIndex& index) const
@@ -207,8 +200,11 @@ void WidgetHierarchyTreeView::selectionChanged(const QItemSelection& selected, c
         if (manipulator) newSelectedManipulators.insert(manipulator);
     }
 
+    auto scene = widget->getVisualMode().getScene();
+    scene->beginBatchSelection();
+
     std::set<LayoutManipulator*> oldSelectedManipulators;
-    widget->getVisualMode().getScene()->collectSelectedWidgets(oldSelectedManipulators);
+    scene->collectSelectedWidgets(oldSelectedManipulators);
     for (LayoutManipulator* manipulator : oldSelectedManipulators)
     {
         if (newSelectedManipulators.find(manipulator) == newSelectedManipulators.cend())
@@ -223,6 +219,7 @@ void WidgetHierarchyTreeView::selectionChanged(const QItemSelection& selected, c
     for (auto manipulator : newSelectedManipulators)
         manipulator->setSelected(true);
 
+    scene->endBatchSelection();
     widget->ignoreSelectionChangesInScene(false);
 }
 
