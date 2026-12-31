@@ -18,6 +18,8 @@ class ImageEntryItemDelegate : public QItemDelegate
 {
 public:
 
+    using QItemDelegate::QItemDelegate;
+
     virtual void setEditorData(QWidget *editor, const QModelIndex &index) const override
     {
         editing = true;
@@ -53,8 +55,6 @@ ImagesetEditorDockWidget::ImagesetEditorDockWidget(ImagesetVisualMode& visualMod
     ui->positionY->setValidator(uintValidator);
     ui->width->setValidator(uintValidator);
     ui->height->setValidator(uintValidator);
-    ui->nativeVertRes->setValidator(uintValidator);
-    ui->nativeVertRes->setValidator(uintValidator);
     ui->nativeHorzResPerImage->setValidator(uintValidator);
     ui->nativeVertResPerImage->setValidator(uintValidator);
 
@@ -67,13 +67,13 @@ ImagesetEditorDockWidget::ImagesetEditorDockWidget(ImagesetVisualMode& visualMod
     connect(ui->nativeHorzResPerImage, &QLineEdit::textEdited, this, &ImagesetEditorDockWidget::onNativeResolutionPerImageEdited);
     connect(ui->nativeVertResPerImage, &QLineEdit::textEdited, this, &ImagesetEditorDockWidget::onNativeResolutionPerImageEdited);
 
-    connect(&_visualMode, &ResizableGraphicsView::helpOverlayVisibilityChanged, [this](bool visible)
+    connect(&_visualMode, &ResizableGraphicsView::helpOverlayVisibilityChanged, this, [this](bool visible)
     {
         if (ui->btnHelp->isChecked() != visible)
             ui->btnHelp->setChecked(visible);
     });
 
-    ui->list->setItemDelegate(new ImageEntryItemDelegate());
+    ui->list->setItemDelegate(new ImageEntryItemDelegate(ui->list));
 
     setActiveImageEntry(nullptr);
 }
@@ -113,7 +113,9 @@ void ImagesetEditorDockWidget::refreshActiveImageEntry()
     ui->height->setText(activeImageEntry ? QString::number(activeImageEntry->rect().height()) : "");
     ui->offsetX->setText(activeImageEntry ? QString::number(activeImageEntry->offsetX()) : "");
     ui->offsetY->setText(activeImageEntry ? QString::number(activeImageEntry->offsetY()) : "");
-    ui->autoScaledPerImage->setCurrentIndex(activeImageEntry ? ui->autoScaledPerImage->findText(activeImageEntry->getAutoScaled()) : 0);
+    const int autoScaledIdx = (activeImageEntry && !activeImageEntry->getAutoScaled().isEmpty())
+            ? ui->autoScaledPerImage->findText(activeImageEntry->getAutoScaled()) : 0;
+    ui->autoScaledPerImage->setCurrentIndex(autoScaledIdx >= 0 ? autoScaledIdx : 0);
     ui->nativeHorzResPerImage->setText(activeImageEntry ? QString::number(activeImageEntry->getNativeHorzRes()) : "");
     ui->nativeVertResPerImage->setText(activeImageEntry ? QString::number(activeImageEntry->getNativeVertRes()) : "");
 }
@@ -173,6 +175,7 @@ void ImagesetEditorDockWidget::focusImageListFilterBox()
 
 void ImagesetEditorDockWidget::onNativeResolutionEdited()
 {
+    if (!imagesetEntry) return;
     auto oldHorzRes = imagesetEntry->getNativeHorzRes();
     auto oldVertRes = imagesetEntry->getNativeVertRes();
 
@@ -196,6 +199,7 @@ void ImagesetEditorDockWidget::onNativeResolutionEdited()
 
 void ImagesetEditorDockWidget::onNativeResolutionPerImageEdited()
 {
+    if (!activeImageEntry) return;
     auto oldHorzRes = activeImageEntry->getNativeHorzRes();
     auto oldVertRes = activeImageEntry->getNativeVertRes();
 
@@ -220,6 +224,7 @@ void ImagesetEditorDockWidget::onNativeResolutionPerImageEdited()
 
 void ImagesetEditorDockWidget::on_name_textEdited(const QString& arg1)
 {
+    if (!imagesetEntry) return;
     auto oldName = imagesetEntry->name();
     auto newName = arg1;
     if (oldName == newName) return;
@@ -228,6 +233,7 @@ void ImagesetEditorDockWidget::on_name_textEdited(const QString& arg1)
 
 void ImagesetEditorDockWidget::on_imageLoad_clicked()
 {
+    if (!imagesetEntry) return;
     auto oldName = imagesetEntry->getImageFile();
     auto newName = ui->image->text();
     if (oldName == newName) return;
@@ -236,6 +242,7 @@ void ImagesetEditorDockWidget::on_imageLoad_clicked()
 
 void ImagesetEditorDockWidget::on_autoScaled_currentIndexChanged(int /*index*/)
 {
+    if (!imagesetEntry) return;
     auto oldAutoScaled = imagesetEntry->getAutoScaled();
     auto newAutoScaled = ui->autoScaled->currentText();
     if (oldAutoScaled == newAutoScaled) return;

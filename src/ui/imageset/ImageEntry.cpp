@@ -44,7 +44,12 @@ QRectF ImageEntry::constrainResizeRect(QRectF rect, QRectF oldRect)
 {
     rect = QRectF(QPointF(round(rect.topLeft().x()), round(rect.topLeft().y())),
                   QPointF(round(rect.bottomRight().x()), round(rect.bottomRight().y())));
-    return ResizableRectItem::constrainResizeRect(rect, oldRect);
+    rect = ResizableRectItem::constrainResizeRect(rect, oldRect);
+    const qreal left = round(rect.left());
+    const qreal top = round(rect.top());
+    const qreal width = std::max(1.0, round(rect.right()) - left);
+    const qreal height = std::max(1.0, round(rect.bottom()) - top);
+    return QRectF(left, top, width, height);
 }
 
 void ImageEntry::notifyResizeStarted()
@@ -98,10 +103,10 @@ void ImageEntry::saveToXml(QXmlStreamWriter& xml) const
 {
     xml.writeStartElement("Image");
     xml.writeAttribute("name", name());
-    xml.writeAttribute("xPos", QString::number(static_cast<int>(pos().x())));
-    xml.writeAttribute("yPos", QString::number(static_cast<int>(pos().y())));
-    xml.writeAttribute("width", QString::number(static_cast<int>(rect().width())));
-    xml.writeAttribute("height", QString::number(static_cast<int>(rect().height())));
+    xml.writeAttribute("xPos", QString::number(qRound(pos().x())));
+    xml.writeAttribute("yPos", QString::number(qRound(pos().y())));
+    xml.writeAttribute("width", QString::number(std::max(1, qRound(rect().width()))));
+    xml.writeAttribute("height", QString::number(std::max(1, qRound(rect().height()))));
 
     // We write none or both
     const int ofsX = offsetX();
@@ -361,10 +366,10 @@ QPixmap ImageEntry::getPixmap()
         return QPixmap();
 
     return imagesetEntry->pixmap().copy(
-                static_cast<int>(pos().x()),
-                static_cast<int>(pos().y()),
-                static_cast<int>(rect().width()),
-                static_cast<int>(rect().height()));
+                qRound(pos().x()),
+                qRound(pos().y()),
+                std::max(1, qRound(rect().width())),
+                std::max(1, qRound(rect().height())));
 }
 
 // Synchronises the selection in the dock widget's list. This makes sure that when you select
