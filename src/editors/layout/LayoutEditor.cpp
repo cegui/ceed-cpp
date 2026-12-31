@@ -343,7 +343,7 @@ void LayoutEditor::createActions(Application& app)
 
     app.registerAction("layout", "show_lc_handles", "Show layout container handles",
                        "Show or hide handles of layout containers.",
-                       QIcon(":/icons/widgets/GLCt.png"), QKeySequence(), true, true);
+                       QIcon(":/icons/layout_editing/show_lc_handles.png"), QKeySequence(), true, true);
 
     app.registerAction("layout", "absolute_mode", "&Absolute Resizing && Moving Deltas",
                        "When resizing and moving widgets, if checked this makes the delta absolute, it is relative if unchecked.",

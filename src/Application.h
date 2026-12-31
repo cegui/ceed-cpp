@@ -56,7 +56,6 @@ private:
     Settings* _settings = nullptr;
     QNetworkAccessManager* _network = nullptr;
     std::map<QString, QAction*> _globalActions;
-    QString _defaultStyleName;
     bool _isDarkTheme = false;
     bool _applyingTheme = false;
     bool _showingError = false;

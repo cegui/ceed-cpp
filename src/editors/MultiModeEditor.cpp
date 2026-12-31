@@ -31,8 +31,7 @@ MultiModeEditor::MultiModeEditor(/*compatibilityManager, */ const QString& fileP
 {
     assert(undoStack);
 
-    tabs.setTabPosition(QTabWidget::South);
-    tabs.setTabShape(QTabWidget::Triangular);
+    tabs.setDocumentMode(true);
 }
 
 void MultiModeEditor::initialize()

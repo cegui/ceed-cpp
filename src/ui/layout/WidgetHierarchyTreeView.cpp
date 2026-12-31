@@ -13,6 +13,7 @@
 #include "qstandarditemmodel.h"
 #include "qclipboard.h"
 #include <qproxystyle.h>
+#include <qstylefactory.h>
 #include <qpainter.h>
 #include <set>
 
@@ -30,8 +31,8 @@ public:
 
             if (option->rect.height() == 0)
             {
-                painter->setPen(QPen(Qt::black, 2));
-                painter->setBrush(QColor(0, 0, 0, 180));
+                painter->setPen(QPen(option->palette.color(QPalette::Text), 2));
+                painter->setBrush(option->palette.color(QPalette::Text));
 
                 painter->drawEllipse(option->rect.topLeft(), 2, 2);
                 painter->drawLine(QPoint(option->rect.topLeft().x() + 2, option->rect.topLeft().y()), option->rect.topRight());
@@ -53,13 +54,10 @@ public:
 WidgetHierarchyTreeView::WidgetHierarchyTreeView(QWidget* parent)
     : QTreeView(parent)
 {
-    setStyle(new DropIndicatorStyle(style()));
-}
-
-WidgetHierarchyTreeView::~WidgetHierarchyTreeView()
-{
-    // Qt 5.13 QWidget::setStyle docs: The ownership of the style object is not transferred.
-    delete style();
+    // Creates a fresh Fusion base style because QWidget::style() returns the application stylesheet wrapper
+    auto dropStyle = new DropIndicatorStyle(QStyleFactory::create("Fusion"));
+    dropStyle->setParent(this);
+    setStyle(dropStyle);
 }
 
 void WidgetHierarchyTreeView::setupContextMenu()

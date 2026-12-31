@@ -14,7 +14,6 @@ class WidgetHierarchyTreeView : public QTreeView
 public:
 
     WidgetHierarchyTreeView(QWidget* parent = nullptr);
-    virtual ~WidgetHierarchyTreeView() override;
 
     void setupContextMenu();
 

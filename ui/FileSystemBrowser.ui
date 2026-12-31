@@ -149,6 +149,9 @@
     </item>
     <item>
      <widget class="QComboBox" name="pathBox">
+      <property name="sizeAdjustPolicy">
+       <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+      </property>
       <property name="editable">
        <bool>true</bool>
       </property>

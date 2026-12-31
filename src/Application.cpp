@@ -13,6 +13,9 @@
 #include <qsettings.h>
 #include <qstyle.h>
 #include <qstylefactory.h>
+#include <qstyleoption.h>
+#include <qproxystyle.h>
+#include <qpainter.h>
 #include <qstylehints.h>
 #include <qdir.h>
 #include <qcommandlineparser.h>
@@ -27,7 +30,108 @@
 #include <qjsondocument.h>
 #include <qjsonobject.h>
 #include <qversionnumber.h>
+#include <memory>
 #include <stdexcept>
+
+static QPalette makePalette(bool dark);
+
+// Adds visible dark-mode outlines because Fusion's default outlines blend into dark backgrounds
+class ThemeStyle : public QProxyStyle
+{
+public:
+
+    ThemeStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {}
+
+    // Returns the active theme palette for QtnProperty
+    virtual QPalette standardPalette() const override { return makePalette(qobject_cast<Application*>(qApp)->isDarkTheme()); }
+
+    virtual void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const override
+    {
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        if (element == PE_FrameLineEdit || element == PE_IndicatorCheckBox || element == PE_IndicatorRadioButton)
+            drawOutline(*option, *painter, element == PE_IndicatorRadioButton);
+    }
+
+    virtual void drawComplexControl(ComplexControl control, const QStyleOptionComplex* option, QPainter* painter, const QWidget* widget) const override
+    {
+        QProxyStyle::drawComplexControl(control, option, painter, widget);
+        if (control == CC_SpinBox || control == CC_ComboBox)
+            drawOutline(*option, *painter, false);
+    }
+
+private:
+
+    static void drawOutline(const QStyleOption& option, QPainter& painter, bool round)
+    {
+        const bool isDark = option.palette.color(QPalette::Window).lightness() < 128;
+        if (!isDark || (option.state & State_HasFocus)) return;
+
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QColor(82, 82, 85));
+        const QRectF rect = QRectF(option.rect).adjusted(0.5, 0.5, -0.5, -0.5);
+        const qreal radius = round ? rect.width() / 2 : 2.0;
+        painter.drawRoundedRect(rect, radius, radius);
+        painter.restore();
+    }
+};
+
+static QPalette makePalette(bool dark)
+{
+    const QColor window = dark ? QColor(37, 37, 38) : QColor(243, 243, 243);
+    const QColor base = dark ? QColor(30, 30, 30) : QColor(255, 255, 255);
+    const QColor text = dark ? QColor(212, 212, 212) : QColor(31, 31, 31);
+    const QColor button = dark ? QColor(51, 51, 53) : QColor(233, 233, 233);
+    const QColor disabledText = dark ? QColor(122, 122, 122) : QColor(150, 150, 150);
+    const QColor accent = dark ? QColor(38, 110, 184) : QColor(0, 103, 192);
+
+    QPalette p(button, window);
+    p.setColor(QPalette::WindowText, text);
+    p.setColor(QPalette::Base, base);
+    p.setColor(QPalette::AlternateBase, dark ? QColor(35, 35, 36) : QColor(248, 248, 248));
+    p.setColor(QPalette::ToolTipBase, button);
+    p.setColor(QPalette::ToolTipText, text);
+    p.setColor(QPalette::Text, text);
+    p.setColor(QPalette::PlaceholderText, disabledText);
+    p.setColor(QPalette::ButtonText, text);
+    p.setColor(QPalette::BrightText, Qt::red);
+    p.setColor(QPalette::Link, dark ? QColor(97, 175, 239) : accent);
+    p.setColor(QPalette::Highlight, accent);
+    p.setColor(QPalette::HighlightedText, Qt::white);
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 6, 0))
+    p.setColor(QPalette::Accent, accent);
+#endif
+    for (auto role : { QPalette::Text, QPalette::WindowText, QPalette::ButtonText })
+        p.setColor(QPalette::Disabled, role, disabledText);
+    return p;
+}
+
+static QString makeStyleSheet(bool dark)
+{
+    QString sheet = R"(
+QToolBar { border: none; spacing: 1px; padding: 2px; }
+QToolBar::separator { background: @border; width: 1px; margin: 4px; }
+QMainWindow::separator { background: @border; width: 3px; height: 3px; }
+QMainWindow::separator:hover { background: @accent; }
+QSplitter::handle { background: @border; }
+QDockWidget::title { background: @title; padding: 5px 8px; }
+QStatusBar::item { border: none; }
+QTabWidget::pane { border: none; }
+QTabBar { qproperty-drawBase: 0; }
+QTabBar::tab { background: transparent; color: @muted; padding: 5px 12px; border: none; border-bottom: 2px solid transparent; }
+QTabBar::close-button { image: url(:/icons/widgets/edit-clear.png); }
+QTabBar::close-button:hover { background: @border; }
+QTabBar::tab:hover { color: @text; background: @title; }
+QTabBar::tab:selected { color: @text; background: @title; border-bottom-color: @accent; }
+)";
+    sheet.replace("@border", dark ? "#454547" : "#d4d4d4");
+    sheet.replace("@title", dark ? "#2f2f31" : "#e6e6e6");
+    sheet.replace("@muted", dark ? "#9d9d9d" : "#616161");
+    sheet.replace("@text", dark ? "#e6e6e6" : "#1f1f1f");
+    sheet.replace("@accent", "#3b8eea");
+    return sheet;
+}
 
 Application::Application(int& argc, char** argv)
     : QApplication(argc, argv)
@@ -48,7 +152,7 @@ Application::Application(int& argc, char** argv)
     // Finally read stored values into our new setting entries
     _settings->load();
 
-    _defaultStyleName = style()->objectName();
+    setStyle(new ThemeStyle());
     applyTheme();
     connect(_settings->getEntry("global/app/theme"), &SettingsEntry::valueChanged, this, [this]() { applyTheme(); });
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
@@ -472,30 +576,6 @@ void Application::checkUpdateResults()
     }
 }
 
-#if (QT_VERSION < QT_VERSION_CHECK(6, 8, 0))
-static QPalette makeDarkPalette()
-{
-    QPalette p;
-    p.setColor(QPalette::Window, QColor(45, 45, 45));
-    p.setColor(QPalette::WindowText, QColor(224, 224, 224));
-    p.setColor(QPalette::Base, QColor(30, 30, 30));
-    p.setColor(QPalette::AlternateBase, QColor(42, 42, 42));
-    p.setColor(QPalette::ToolTipBase, QColor(45, 45, 45));
-    p.setColor(QPalette::ToolTipText, QColor(224, 224, 224));
-    p.setColor(QPalette::Text, QColor(224, 224, 224));
-    p.setColor(QPalette::Button, QColor(53, 53, 53));
-    p.setColor(QPalette::ButtonText, QColor(224, 224, 224));
-    p.setColor(QPalette::BrightText, Qt::red);
-    p.setColor(QPalette::Link, QColor(97, 175, 239));
-    p.setColor(QPalette::Highlight, QColor(42, 130, 218));
-    p.setColor(QPalette::HighlightedText, Qt::white);
-    p.setColor(QPalette::Disabled, QPalette::Text, QColor(127, 127, 127));
-    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor(127, 127, 127));
-    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(127, 127, 127));
-    return p;
-}
-#endif
-
 void Application::applyTheme()
 {
     if (_applyingTheme) return;
@@ -507,21 +587,15 @@ void Application::applyTheme()
                       : (theme == 2) ? Qt::ColorScheme::Dark
                       : Qt::ColorScheme::Unknown;
     styleHints()->setColorScheme(scheme);
-    _isDarkTheme = (styleHints()->colorScheme() == Qt::ColorScheme::Dark);
+    _isDarkTheme = (theme == 2) || (theme == 0 && styleHints()->colorScheme() == Qt::ColorScheme::Dark);
 #elif (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
     _isDarkTheme = (theme == 2) || (theme == 0 && styleHints()->colorScheme() == Qt::ColorScheme::Dark);
 #else
-    _isDarkTheme = (theme == 2) || (theme == 0 && style()->standardPalette().color(QPalette::Window).lightness() < 128);
+    _isDarkTheme = (theme == 2) || (theme == 0 && std::unique_ptr<QStyle>(QStyleFactory::create("Fusion"))->standardPalette().color(QPalette::Window).lightness() < 128);
 #endif
 
-    if (auto* newStyle = QStyleFactory::create(_isDarkTheme ? QStringLiteral("Fusion") : _defaultStyleName))
-        setStyle(newStyle);
-
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 8, 0))
-    setPalette(style()->standardPalette());
-#else
-    setPalette(_isDarkTheme ? makeDarkPalette() : style()->standardPalette());
-#endif
+    setPalette(makePalette(_isDarkTheme));
+    setStyleSheet(makeStyleSheet(_isDarkTheme));
 
     _applyingTheme = false;
     emit themeChanged(_isDarkTheme);
@@ -571,9 +645,9 @@ void Application::createSettingsEntries()
     secApp->addEntry(std::move(entry));
 
     auto secUI = catGlobal->createSection("ui", "User Interface");
-    entry.reset(new SettingsEntry(*secUI, "toolbar_icon_size", 32, "Toolbar icon size",
+    entry.reset(new SettingsEntry(*secUI, "toolbar_icon_size", 24, "Toolbar icon size",
                                   "Sets the size of the toolbar icons",
-                                  "combobox", false, 1, { {32, "Normal"}, {24, "Small"}, {16, "Smaller"} }));
+                                  "combobox", false, 1, { {32, "Large"}, {24, "Normal"}, {20, "Small"}, {16, "Smaller"} }));
     secUI->addEntry(std::move(entry));
 
     auto secCEGUIDebug = catGlobal->createSection("cegui_debug_info", "CEGUI debug info");

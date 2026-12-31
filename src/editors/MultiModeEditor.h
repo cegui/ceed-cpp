@@ -31,7 +31,7 @@ protected:
     std::vector<QMetaObject::Connection> _anyStateConnections;
 };
 
-// This class represents tabbed editor that has little tabs on the bottom
+// This class represents tabbed editor that has little tabs at the top
 // allowing you to switch editing "modes" - visual, code, ...
 // Not all modes have to be able to edit! Switching modes pushes undo actions
 // onto the UndoStack to avoid confusion when undoing. These actions never merge
