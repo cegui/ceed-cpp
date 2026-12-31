@@ -54,6 +54,8 @@ protected slots:
 
 protected:
 
+    bool cancelDragging();
+
     virtual void mouseMoveEvent(QMouseEvent* event) override;
     virtual void mousePressEvent(QMouseEvent* event) override;
     virtual void mouseReleaseEvent(QMouseEvent* event) override;

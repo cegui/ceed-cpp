@@ -81,15 +81,22 @@ void ImageEntry::onScaleChanged(qreal scaleX, qreal scaleY)
     label->onScaleChanged(scaleX, scaleY);
 }
 
+void ImageEntry::setGeometry(QPointF newPos, QRectF newRect)
+{
+    _exactGeometry = true;
+    setRect(newRect);
+    setPos(newPos);
+    _exactGeometry = false;
+}
+
 void ImageEntry::loadFromElement(const QDomElement& xml)
 {
     setName(xml.attribute("name", "Unknown"));
 
-    setPos(xml.attribute("xPos", "0").toDouble(), xml.attribute("yPos", "0").toDouble());
-
+    const QPointF newPos(xml.attribute("xPos", "0").toDouble(), xml.attribute("yPos", "0").toDouble());
     qreal w = xml.attribute("width", "1").toDouble();
     qreal h = xml.attribute("height", "1").toDouble();
-    setRect(0.0, 0.0, std::max(1.0, w), std::max(1.0, h));
+    setGeometry(newPos, QRectF(0.0, 0.0, std::max(1.0, w), std::max(1.0, h)));
 
     setOffsetX(xml.attribute("xOffset", "0").toInt());
     setOffsetY(xml.attribute("yOffset", "0").toInt());
@@ -278,7 +285,7 @@ QVariant ImageEntry::itemChange(GraphicsItemChange change, const QVariant& value
 
         updateListItemSelection();
     }
-    else if (change == ItemPositionChange)
+    else if (change == ItemPositionChange && !_exactGeometry)
     {
         if (potentialMove && oldPosition.x() < -9999.0) // FIXME: hack for 'not set' position
         {
@@ -288,29 +295,10 @@ QVariant ImageEntry::itemChange(GraphicsItemChange change, const QVariant& value
             label->setVisible(false);
         }
 
-        auto newPosition = value.toPointF();
-
-        // If, for whatever reason, the loading of the pixmap failed, we don't constrain to the empty null pixmap
-        ImagesetEntry* imagesetEntry = static_cast<ImagesetEntry*>(parentItem());
-        if (!imagesetEntry->pixmap().isNull())
-        {
-            auto parentRect = imagesetEntry->boundingRect();
-            parentRect.setWidth(parentRect.width() - rect().width());
-            parentRect.setHeight(parentRect.height() - rect().height());
-
-            if (!parentRect.contains(newPosition))
-            {
-                newPosition.setX(std::min(parentRect.right(), std::max(newPosition.x(), parentRect.left())));
-                newPosition.setY(std::min(parentRect.bottom(), std::max(newPosition.y(), parentRect.top())));
-            }
-        }
-
-        // Now round the position to pixels
-        newPosition.setX(round(newPosition.x()));
-        newPosition.setY(round(newPosition.y()));
-
-        return newPosition;
+        return static_cast<ImagesetEntry*>(parentItem())->constrainImagePos(value.toPointF(), rect().size());
     }
+    else if (change == ItemPositionChange)
+        return value;
 
     return ResizableRectItem::itemChange(change, value);
 }

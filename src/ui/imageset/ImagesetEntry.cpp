@@ -102,6 +102,21 @@ ImageEntry* ImagesetEntry::getImageEntry(const QString& name) const
     return (it != imageEntries.end()) ? (*it) : nullptr;
 }
 
+// Limits the image position to the texture bounds and rounds to pixels
+QPointF ImagesetEntry::constrainImagePos(QPointF pos, QSizeF size) const
+{
+    if (!pixmap().isNull())
+    {
+        const auto bounds = boundingRect();
+        const qreal maxX = std::max(bounds.left(), bounds.right() - size.width());
+        const qreal maxY = std::max(bounds.top(), bounds.bottom() - size.height());
+        pos.setX(std::min(maxX, std::max(pos.x(), bounds.left())));
+        pos.setY(std::min(maxY, std::max(pos.y(), bounds.top())));
+    }
+
+    return QPointF(round(pos.x()), round(pos.y()));
+}
+
 void ImagesetEntry::removeImageEntry(const QString& name)
 {
     auto it = std::find_if(imageEntries.begin(), imageEntries.end(), [&name](ImageEntry* ent)

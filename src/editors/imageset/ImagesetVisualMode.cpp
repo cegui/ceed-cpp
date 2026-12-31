@@ -225,7 +225,7 @@ void ImagesetVisualMode::createImageEntry(const QRectF& rect)
     }
 
     QPoint imgOffset(0, 0);
-    _editor.getUndoStack()->push(new ImagesetCreateCommand(*this, name, rect.topLeft(), rect.size(), imgOffset));
+    _editor.getUndoStack()->push(new ImagesetCreateCommand(*this, name, imagesetEntry->constrainImagePos(rect.topLeft(), rect.size()), rect.size(), imgOffset));
 
     // Select just created entry for convenience
     if (auto createdEntry = imagesetEntry->getImageEntry(name))
@@ -254,7 +254,7 @@ bool ImagesetVisualMode::moveImageEntries(const std::vector<ImageEntry*>& imageE
         ImagesetMoveCommand::Record rec;
         rec.name = imageEntry->name();
         rec.oldPos = imageEntry->pos();
-        rec.newPos = imageEntry->pos() + delta;
+        rec.newPos = imagesetEntry->constrainImagePos(imageEntry->pos() + delta, imageEntry->rect().size());
         undo.push_back(std::move(rec));
     }
 
@@ -278,6 +278,7 @@ bool ImagesetVisualMode::resizeImageEntries(const std::vector<ImageEntry*>& imag
         rec.newRect.setBottomRight(rec.newRect.bottomRight() - topLeftDelta + bottomRightDelta);
         if (rec.newRect.width() < 1.0) rec.newRect.setWidth(1.0);
         if (rec.newRect.height() < 1.0) rec.newRect.setHeight(1.0);
+        rec.newPos = imagesetEntry->constrainImagePos(rec.newPos, rec.newRect.size());
         undo.push_back(std::move(rec));
     }
 
@@ -405,6 +406,7 @@ bool ImagesetVisualMode::paste()
         stream >> rec.offset;
         stream >> rec.nativeRes;
         stream >> rec.autoScaled;
+        rec.pos = imagesetEntry->constrainImagePos(rec.pos, rec.size);
         undo.push_back(std::move(rec));
     }
 
@@ -584,32 +586,13 @@ void ImagesetVisualMode::mouseReleaseEvent(QMouseEvent* event)
 
     ResizableGraphicsView::mouseReleaseEvent(event);
 
-    std::vector<ImageEntry*> imageEntries;
+    if (!imagesetEntry) return;
+
+    // Check every image entry because a dragged image may have been deselected
+    const std::vector<ImageEntry*> imageEntries = imagesetEntry->getImageEntries();
     std::vector<ImageOffsetMark*> imageOffsets;
-    for (QGraphicsItem* selectedItem : scene()->selectedItems())
-    {
-        auto entry = dynamic_cast<ImageEntry*>(selectedItem);
-        if (entry)
-        {
-            imageEntries.push_back(entry);
-            continue;
-        }
-
-        auto offset = dynamic_cast<ImageOffsetMark*>(selectedItem);
-        if (offset)
-        {
-            imageOffsets.push_back(offset);
-            continue;
-        }
-
-        // We have to process parents of resizing handles instead of the handles themselves
-        auto handle = dynamic_cast<ResizingHandle*>(selectedItem);
-        if (handle)
-        {
-            imageEntries.push_back(static_cast<ImageEntry*>(handle->parentItem()));
-            continue;
-        }
-    }
+    for (ImageEntry* imageEntry : imageEntries)
+        imageOffsets.push_back(imageEntry->getOffsetMark());
 
     // NOTE: It should never happen that more than one of these sets is populated
     //       User moves images XOR moves offsets XOR resizes images
@@ -684,6 +667,47 @@ void ImagesetVisualMode::mouseReleaseEvent(QMouseEvent* event)
         _editor.getUndoStack()->push(new ImagesetOffsetMoveCommand(*this, std::move(offsetMove)));
 }
 
+// Restores the geometry from before the current mouse move or resize
+bool ImagesetVisualMode::cancelDragging()
+{
+    auto grabber = scene()->mouseGrabberItem();
+    if (!grabber || !imagesetEntry) return false;
+
+    grabber->ungrabMouse();
+
+    bool canceled = false;
+    for (ImageEntry* imageEntry : imagesetEntry->getImageEntries())
+    {
+        imageEntry->endResizing();
+
+        const QPointF oldPos = imageEntry->getOldPos();
+        const bool moved = (oldPos.x() > -9999.0);
+        const bool resized = imageEntry->isResized();
+        imageEntry->onPotentialMove(false);
+
+        if (resized)
+        {
+            imageEntry->setGeometry(imageEntry->getResizeStartPos(), imageEntry->getResizeStartRect());
+        }
+        else if (moved)
+            imageEntry->setGeometry(oldPos, imageEntry->rect());
+
+        auto offset = imageEntry->getOffsetMark();
+        const QPointF oldOffset = offset->getOldPos();
+        offset->onPotentialMove(false);
+        if (oldOffset.x() > -9999.0)
+            offset->setPos(oldOffset);
+
+        if (moved || resized || oldOffset.x() > -9999.0)
+        {
+            imageEntry->updateDockWidget();
+            canceled = true;
+        }
+    }
+
+    return canceled;
+}
+
 // TODO: offset keyboard handling
 void ImagesetVisualMode::keyReleaseEvent(QKeyEvent* event)
 {
@@ -719,7 +743,11 @@ void ImagesetVisualMode::keyReleaseEvent(QKeyEvent* event)
         }
         case Qt::Key_Escape:
         {
-            if (!scene()->selectedItems().isEmpty())
+            if (cancelDragging())
+            {
+                handled = true;
+            }
+            else if (!scene()->selectedItems().isEmpty())
             {
                 scene()->clearSelection();
                 handled = true;

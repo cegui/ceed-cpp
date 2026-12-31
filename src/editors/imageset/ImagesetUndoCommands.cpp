@@ -20,8 +20,7 @@ void ImagesetImageRecord::createImage(ImagesetVisualMode& visualMode) const
 {
     auto image = visualMode.getImagesetEntry()->createImageEntry(index);
     image->setName(name);
-    image->setPos(pos);
-    image->setRect(0.0, 0.0, size.width(), size.height());
+    image->setGeometry(pos, QRectF(QPointF(), size));
     image->setOffsetX(offset.x());
     image->setOffsetY(offset.y());
     image->setProperty("nativeRes", nativeRes);
@@ -52,7 +51,7 @@ void ImagesetMoveCommand::undo()
     {
         auto image = _visualMode.getImagesetEntry()->getImageEntry(rec.name);
         assert(image);
-        image->setPos(rec.oldPos);
+        image->setGeometry(rec.oldPos, image->rect());
         image->updateDockWidget();
     }
 }
@@ -63,7 +62,7 @@ void ImagesetMoveCommand::redo()
     {
         auto image = _visualMode.getImagesetEntry()->getImageEntry(rec.name);
         assert(image);
-        image->setPos(rec.newPos);
+        image->setGeometry(rec.newPos, image->rect());
         image->updateDockWidget();
     }
 
@@ -143,8 +142,7 @@ void ImagesetGeometryChangeCommand::undo()
     {
         auto image = _visualMode.getImagesetEntry()->getImageEntry(rec.name);
         assert(image);
-        image->setPos(rec.oldPos);
-        image->setRect(rec.oldRect);
+        image->setGeometry(rec.oldPos, rec.oldRect);
         image->updateDockWidget();
     }
 }
@@ -155,8 +153,7 @@ void ImagesetGeometryChangeCommand::redo()
     {
         auto image = _visualMode.getImagesetEntry()->getImageEntry(rec.name);
         assert(image);
-        image->setPos(rec.newPos);
-        image->setRect(rec.newRect);
+        image->setGeometry(rec.newPos, rec.newRect);
         image->updateDockWidget();
     }
 
@@ -407,8 +404,7 @@ void ImagesetCreateCommand::redo()
 {
     auto image = _visualMode.getImagesetEntry()->createImageEntry();
     image->setName(_name);
-    image->setPos(_pos);
-    image->setRect(0.0, 0.0, _size.width(), _size.height());
+    image->setGeometry(_pos, QRectF(QPointF(), _size));
     image->setOffsetX(_offset.x());
     image->setOffsetY(_offset.y());
     _visualMode.getDockWidget()->refresh();

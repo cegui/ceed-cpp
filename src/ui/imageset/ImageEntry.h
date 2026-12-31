@@ -23,6 +23,9 @@ public:
     virtual void notifyResizeFinished(QPointF newPos, QSizeF newSize) override;
     virtual void onScaleChanged(qreal scaleX, qreal scaleY) override;
 
+    // Sets position and rect without clamping to the texture bounds
+    void setGeometry(QPointF newPos, QRectF newRect);
+
     void loadFromElement(const QDomElement& xml);
     void saveToXml(QXmlStreamWriter& xml) const;
 
@@ -69,6 +72,7 @@ protected:
     int nativeHorzRes = 0;
     int nativeVertRes = 0;
     bool _isHovered = false;
+    bool _exactGeometry = false;
 
     // Used for undo
     bool potentialMove = false;
