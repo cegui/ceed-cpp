@@ -187,6 +187,7 @@ void CEGUIGraphicsView::mouseMoveEvent(QMouseEvent* event)
     if (_injectInput)
     {
         auto ctx = static_cast<CEGUIGraphicsScene*>(scene())->getCEGUIContext();
+        ctx->setCursorVisible(true);
         handled = ctx->injectMousePosition(static_cast<float>(point.x()), static_cast<float>(point.y()));
     }
 

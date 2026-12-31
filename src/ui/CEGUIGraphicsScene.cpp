@@ -56,6 +56,9 @@ CEGUIGraphicsScene::CEGUIGraphicsScene(QObject* parent, float width, float heigh
     auto renderTarget = new CEGUI::OpenGLViewportTarget(*renderer, CEGUI::Rectf(0.f, 0.f, contextWidth, contextHeight));
     ceguiContext = &CEGUI::System::getSingleton().createGUIContext(*renderTarget);
 
+    // Hide the CEGUI cursor until mouse input arrives so it does not sit in the top left corner
+    ceguiContext->setCursorVisible(false);
+
     CEGUIManager::Instance().makeOpenGLContextCurrent();
     syncCEGUIDisplaySize();
     CEGUIManager::Instance().doneOpenGLContextCurrent();
