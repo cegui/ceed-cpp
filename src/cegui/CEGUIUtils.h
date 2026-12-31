@@ -30,6 +30,7 @@ namespace CEGUIUtils
     void addChild(CEGUI::Window* parent, CEGUI::Window* widget);
     bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index);
     void removeChild(CEGUI::Window* widget);
+    CEGUI::Window* getSiblingToSwap(const CEGUI::Window& widget, int step);
 
     void setWidgetProperty(CEGUI::Window* widget, const CEGUI::String& name, const CEGUI::String& value);
     void setWidgetArea(CEGUI::Window* widget, const CEGUI::UVector2& pos, const CEGUI::USize& size);

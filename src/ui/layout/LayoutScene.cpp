@@ -688,15 +688,20 @@ void LayoutScene::moveSelectedWidgetsInParentWidgetLists(int delta)
         auto parentManipulator = dynamic_cast<LayoutManipulator*>(manipulator->parentItem());
         if (!parentManipulator) continue;
 
-        auto parent = parentManipulator->getWidget();
-
-        const int potentialPos = static_cast<int>(parent->getChildIndex(manipulator->getWidget())) + delta;
-        if (potentialPos < 0 || potentialPos >= static_cast<int>(parent->getChildCount())) continue;
+        if (!CEGUIUtils::getSiblingToSwap(*manipulator->getWidget(), delta)) continue;
 
         paths.append(manipulator->getWidgetPath());
     }
 
     if (paths.empty()) return;
+
+    // Sort in the move direction so adjacent widgets do not swap with each other
+    std::sort(paths.begin(), paths.end(), [this, delta](const QString& a, const QString& b)
+    {
+        const auto indexA = getManipulatorByPath(a)->getWidgetIndexInParent();
+        const auto indexB = getManipulatorByPath(b)->getWidgetIndexInParent();
+        return (indexA == indexB) ? (a < b) : ((indexA > indexB) == (delta > 0));
+    });
 
     _visualMode.getEditor().getUndoStack()->push(new MoveInParentWidgetListCommand(_visualMode, std::move(paths), delta));
 }

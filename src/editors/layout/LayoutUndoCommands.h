@@ -9,10 +9,33 @@
 #include <CEGUI/USize.h>
 #include <CEGUI/HorizontalAlignment.h>
 #include <CEGUI/VerticalAlignment.h>
+#include <set>
+#include <vector>
 
 constexpr int LayoutUndoCommandBase = 1200;
 
 class LayoutVisualMode;
+
+// Remembers GridLayoutContainer dimensions and cell layout for undo because inserting widgets can grow the grid
+class GridStates
+{
+public:
+
+    void save(LayoutVisualMode& visualMode, const QString& path);
+    void restore(LayoutVisualMode& visualMode);
+
+private:
+
+    struct Grid
+    {
+        QString path;
+        size_t width;
+        size_t height;
+        std::vector<CEGUI::String> cells; // Cell names with empty strings for empty cells
+    };
+
+    std::vector<Grid> _grids;
+};
 
 // This command simply moves given widgets from old positions to new
 class LayoutMoveCommand : public QUndoCommand
@@ -109,11 +132,13 @@ protected:
     void generateName();
 
     LayoutVisualMode& _visualMode;
+    GridStates _grids;
     QString _fullPath; // Filled after widget creation. Sometimes it is not equal to _parentPath + _name!
     QString _parentPath;
     QString _type;
     QString _name;
     QPointF _scenePos;
+    glm::vec2 _localPos{0.f, 0.f}; // Position relative to the parent widget
     size_t _indexInParent;
     bool _useScenePos = false;
 };
@@ -149,6 +174,7 @@ protected:
     std::vector<Record> _records;
     CEGUI::String _propertyName;
     size_t _multiChangeId;
+    std::set<QString> _surfaceEnabled; // Widgets whose AutoRenderingSurface was enabled by Rotation
     bool _invalidValue; // Becomes known after the first redo()
 };
 
@@ -239,6 +265,7 @@ protected:
     void refreshText();
 
     LayoutVisualMode& _visualMode;
+    GridStates _grids;
     std::vector<Record> _records;
     QString _newParentPath;
 };
@@ -257,6 +284,7 @@ public:
 protected:
 
     LayoutVisualMode& _visualMode;
+    GridStates _grids;
     QString _targetPath;
     QByteArray _data;
     std::vector<QString> _createdWidgets;
@@ -284,6 +312,7 @@ public:
 protected:
 
     LayoutVisualMode& _visualMode;
+    GridStates _grids;
     std::vector<Record> _records;
     std::vector<QString> _createdWidgets;
 };
@@ -324,6 +353,7 @@ public:
 protected:
 
     void refreshText();
+    void moveWidget(const QString& path, int step);
 
     LayoutVisualMode& _visualMode;
     QStringList _paths;

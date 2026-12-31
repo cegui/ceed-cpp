@@ -139,13 +139,14 @@ bool serializeWidget(const CEGUI::Window& widget, QDataStream& stream, bool recu
     // Some widget types require special processing due to overridden writeChildWindowsXML().
     // TODO: move to CEGUI side, implement universal format-agnostic (de)serialization there!
     auto tabCtl = dynamic_cast<const CEGUI::TabControl*>(&widget);
+    const bool isGrid = dynamic_cast<const CEGUI::GridLayoutContainer*>(&widget) != nullptr;
 
-    // First serialize normal children
+    // First serialize normal children. Empty grid cells are auto-windows and should keep their place.
     for (size_t i = 0; i < widget.getChildCount(); ++i)
     {
         const CEGUI::Window* child = widget.getChildAtIndex(i);
         assert(child);
-        if (child->isAutoWindow()) continue;
+        if (child->isAutoWindow() && !isGrid) continue;
         serializeWidget(*child, stream, true);
         ++childCount;
     }
@@ -155,7 +156,7 @@ bool serializeWidget(const CEGUI::Window& widget, QDataStream& stream, bool recu
     {
         const CEGUI::Window* child = widget.getChildAtIndex(i);
         assert(child);
-        if (!child->isAutoWindow()) continue;
+        if (!child->isAutoWindow() || isGrid) continue;
 
         if (tabCtl && child->getName() == CEGUI::TabControl::ContentPaneName)
         {
@@ -196,32 +197,38 @@ CEGUI::Window* deserializeWidget(QDataStream& stream, CEGUI::Window* parent, siz
 
     CEGUI::Window* widget = nullptr;
 
-    if (isAutoWidget)
+    // GridLayoutContainer creates its own empty cells with generated names so only skip their stream data
+    const bool isEmptyGridCell = isAutoWidget && dynamic_cast<CEGUI::GridLayoutContainer*>(parent);
+
+    if (!isEmptyGridCell)
     {
-        if (!parent)
+        if (isAutoWidget)
         {
-            assert(false && "Root widget can't be an auto widget!");
-            return nullptr;
+            if (!parent)
+            {
+                assert(false && "Root widget can't be an auto widget!");
+                return nullptr;
+            }
+            else
+            {
+                widget = parent->getChild(qStringToString(name));
+                if (!widget || widget->getType() != qStringToString(type))
+                {
+                    assert(false && "Skipping widget construction because it's an auto widget, the types don't match though!");
+                    return nullptr;
+                }
+            }
         }
         else
         {
-            widget = parent->getChild(qStringToString(name));
-            if (!widget || widget->getType() != qStringToString(type))
+            CEGUI::String widgetName = qStringToString(name);
+            if (parent) widgetName = getUniqueChildWidgetName(*parent, widgetName);
+            widget = CEGUI::WindowManager::getSingleton().createWindow(qStringToString(type), widgetName);
+            if (parent && !insertChild(parent, widget, index))
             {
-                assert(false && "Skipping widget construction because it's an auto widget, the types don't match though!");
+                CEGUI::WindowManager::getSingleton().destroyWindow(widget);
                 return nullptr;
             }
-        }
-    }
-    else
-    {
-        CEGUI::String widgetName = qStringToString(name);
-        if (parent) widgetName = getUniqueChildWidgetName(*parent, widgetName);
-        widget = CEGUI::WindowManager::getSingleton().createWindow(qStringToString(type), widgetName);
-        if (parent && !insertChild(parent, widget, index))
-        {
-            CEGUI::WindowManager::getSingleton().destroyWindow(widget);
-            return nullptr;
         }
     }
 
@@ -232,13 +239,19 @@ CEGUI::Window* deserializeWidget(QDataStream& stream, CEGUI::Window* parent, siz
         QString propertyName, propertyValue;
         stream >> propertyName;
         stream >> propertyValue;
-        setWidgetProperty(widget, qStringToString(propertyName), qStringToString(propertyValue));
+        if (!isEmptyGridCell) setWidgetProperty(widget, qStringToString(propertyName), qStringToString(propertyValue));
     }
 
     uint16_t childCount = 0;
     stream >> childCount;
+    const bool isGrid = dynamic_cast<CEGUI::GridLayoutContainer*>(widget) != nullptr;
     for (uint16_t i = 0; i < childCount; ++i)
-        deserializeWidget(stream, widget);
+    {
+        if (isGrid)
+            deserializeWidget(stream, widget, i);
+        else
+            deserializeWidget(stream, widget);
+    }
 
     return widget;
 }
@@ -290,6 +303,23 @@ bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index)
     CEGUIManager::Instance().doneOpenGLContextCurrent();
 
     return true;
+}
+
+// Returns the next widget in the parent list while skipping internal widgets except empty grid cells
+CEGUI::Window* getSiblingToSwap(const CEGUI::Window& widget, int step)
+{
+    auto parent = widget.getParent();
+    if (!parent || widget.isAutoWindow()) return nullptr;
+
+    const bool isGrid = dynamic_cast<CEGUI::GridLayoutContainer*>(parent) != nullptr;
+    const int count = static_cast<int>(parent->getChildCount());
+    for (int i = static_cast<int>(parent->getChildIndex(&widget)) + step; i >= 0 && i < count; i += step)
+    {
+        auto sibling = parent->getChildAtIndex(i);
+        if (isGrid || !sibling->isAutoWindow()) return sibling;
+    }
+
+    return nullptr;
 }
 
 void removeChild(CEGUI::Window* widget)

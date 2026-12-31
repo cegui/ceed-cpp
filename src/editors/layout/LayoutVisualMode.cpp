@@ -310,6 +310,8 @@ bool LayoutVisualMode::paste()
     if (selectedWidgets.size() > 1) return false;
 
     LayoutManipulator* target = selectedWidgets.empty() ? nullptr : *selectedWidgets.begin();
+    // Paste into the root widget instead of replacing the whole layout
+    if (!target) target = scene->getRootWidgetManipulator();
     if (target && !target->canAcceptChildren(1, true)) return false;
 
     _editor.getUndoStack()->push(new LayoutPasteCommand(*this, target ? target->getWidgetPath() : QString(), std::move(bytes)));

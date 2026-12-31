@@ -6,6 +6,8 @@
 #include "src/ui/layout/WidgetHierarchyItem.h"
 #include "src/cegui/CEGUIUtils.h"
 #include <CEGUI/widgets/GridLayoutContainer.h>
+#include <CEGUI/WindowRendererManager.h>
+#include <CEGUI/WindowFactoryManager.h>
 #include <CEGUI/WindowManager.h>
 #include <CEGUI/CoordConverter.h>
 #include <qtreeview.h>
@@ -49,6 +51,48 @@ static LayoutManipulator* CreateManipulatorFromDataStream(LayoutVisualMode& visu
     manipulator->setSelected(true);
 
     return manipulator;
+}
+
+void GridStates::save(LayoutVisualMode& visualMode, const QString& path)
+{
+    auto manipulator = visualMode.getScene()->getManipulatorByPath(path);
+    auto grid = manipulator ? dynamic_cast<CEGUI::GridLayoutContainer*>(manipulator->getWidget()) : nullptr;
+    if (!grid || std::any_of(_grids.begin(), _grids.end(), [&path](const Grid& g) { return g.path == path; })) return;
+
+    Grid state{ path, grid->getGridWidth(), grid->getGridHeight(), {} };
+    for (size_t i = 0; i < grid->getChildCount(); ++i)
+    {
+        auto child = grid->getChildAtIndex(i);
+        state.cells.push_back(child->isAutoWindow() ? CEGUI::String() : child->getName());
+    }
+    _grids.push_back(std::move(state));
+}
+
+// Expects the same widgets to be in the grid as when it was saved
+void GridStates::restore(LayoutVisualMode& visualMode)
+{
+    for (const auto& state : _grids)
+    {
+        auto manipulator = visualMode.getScene()->getManipulatorByPath(state.path);
+        auto grid = manipulator ? dynamic_cast<CEGUI::GridLayoutContainer*>(manipulator->getWidget()) : nullptr;
+        if (!grid) continue;
+
+        // Growing only appends cells so the indices are valid before the grid dimensions are restored
+        for (size_t i = 0; i < state.cells.size() && i < grid->getChildCount(); ++i)
+        {
+            if (state.cells[i].empty() || !grid->isChild(state.cells[i])) continue;
+            const size_t current = grid->getChildIndex(grid->getChild(state.cells[i]));
+            if (current != i) grid->swapChildren(current, i);
+        }
+
+        if (grid->getGridWidth() != state.width || grid->getGridHeight() != state.height)
+            grid->setGridDimensions(state.width, state.height);
+
+        manipulator->updateFromWidget(true, true);
+        manipulator->updatePropertiesFromWidget({"GridWidth", "GridHeight"});
+    }
+
+    _grids.clear();
 }
 
 LayoutMoveCommand::LayoutMoveCommand(LayoutVisualMode& visualMode, std::vector<Record>&& records)
@@ -327,6 +371,7 @@ void LayoutCreateCommand::undo()
 {
     QUndoCommand::undo();
     _visualMode.getScene()->deleteWidgetByPath(_fullPath);
+    _grids.restore(_visualMode);
     _visualMode.getScene()->updatePropertySet();
 }
 
@@ -340,6 +385,8 @@ void LayoutCreateCommand::redo()
 
     // Disable maximum size by default
     widget->setMaxSize(CEGUI::USize(CEGUI::UDim(0.f, 0.f), CEGUI::UDim(0.f, 0.f)));
+
+    _grids.save(_visualMode, _parentPath);
 
     LayoutManipulator* parent = _parentPath.isEmpty() ? nullptr :
                 _visualMode.getScene()->getManipulatorByPath(_parentPath);
@@ -355,13 +402,13 @@ void LayoutCreateCommand::redo()
     }
     else
     {
-        glm::vec2 pos(0.f, 0.f);
         if (_useScenePos)
         {
-            // Convert requested position into parent cordinate system
-            pos = glm::vec2(static_cast<float>(_scenePos.x()), static_cast<float>(_scenePos.y()));
+            // Convert once because the parent may have moved before a later redo
+            _useScenePos = false;
+            _localPos = glm::vec2(static_cast<float>(_scenePos.x()), static_cast<float>(_scenePos.y()));
             if (parent)
-                pos -= parent->getWidget()->getChildContentArea(widget->isNonClient()).get().getPosition();
+                _localPos -= parent->getWidget()->getChildContentArea(widget->isNonClient()).get().getPosition();
         }
 
         // If the size is 0x0, the widget will be hard to deal with, lets fix that in that case
@@ -371,7 +418,7 @@ void LayoutCreateCommand::redo()
 
         // Place new window at the requested point in context coords and fix the size if required
         CEGUIUtils::setWidgetArea(widget,
-                                  CEGUI::UVector2(CEGUI::UDim(0.f, pos.x), CEGUI::UDim(0.f, pos.y)),
+                                  CEGUI::UVector2(CEGUI::UDim(0.f, _localPos.x), CEGUI::UDim(0.f, _localPos.y)),
                                   size);
     }
 
@@ -442,6 +489,14 @@ void LayoutPropertyEditCommand::undo()
 
     for (const auto& rec : _records)
         setProperty(rec.path, rec.oldValue, properties);
+
+    for (const auto& path : _surfaceEnabled)
+    {
+        auto manipulator = _visualMode.getScene()->getManipulatorByPath(path);
+        CEGUIUtils::setWidgetProperty(manipulator->getWidget(), "AutoRenderingSurface", "false");
+        manipulator->updatePropertiesFromWidget({"AutoRenderingSurface"});
+    }
+    _surfaceEnabled.clear();
 }
 
 void LayoutPropertyEditCommand::redo()
@@ -449,8 +504,18 @@ void LayoutPropertyEditCommand::redo()
     QStringList properties;
     fillInfluencedPropertyList(properties);
 
+    // CEGUI enables AutoRenderingSurface when a widget is rotated
+    const bool isRotation = (_propertyName == "Rotation");
+    if (isRotation) properties.append("AutoRenderingSurface");
+
     for (const auto& rec : _records)
+    {
+        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
+        const bool hadSurface = !manipulator || manipulator->getWidget()->isUsingAutoRenderingSurface();
         setProperty(rec.path, rec.newValue, properties);
+        if (isRotation && !hadSurface && manipulator->getWidget()->isUsingAutoRenderingSurface())
+            _surfaceEnabled.insert(rec.path);
+    }
 
     QUndoCommand::redo();
 }
@@ -476,6 +541,7 @@ bool LayoutPropertyEditCommand::mergeWith(const QUndoCommand* other)
             if (it == _records.cend())
                 _records.push_back(otherRec);
         }
+        _surfaceEnabled.insert(otherCmd->_surfaceEnabled.begin(), otherCmd->_surfaceEnabled.end());
         refreshText();
         return true;
     }
@@ -508,6 +574,7 @@ bool LayoutPropertyEditCommand::mergeWith(const QUndoCommand* other)
                 _records.push_back(otherRec);
         }
 
+        _surfaceEnabled.insert(otherCmd->_surfaceEnabled.begin(), otherCmd->_surfaceEnabled.end());
         refreshText();
         return true;
     }
@@ -521,10 +588,21 @@ void LayoutPropertyEditCommand::setProperty(const QString& widgetPath, const CEG
     auto manipulator = _visualMode.getScene()->getManipulatorByPath(widgetPath);
     assert(manipulator);
 
-    if (!manipulator || manipulator->getWidget()->getProperty(_propertyName) == value) return;
+    if (!manipulator) return;
+
+    const CEGUI::String oldValue = manipulator->getWidget()->getProperty(_propertyName);
+    if (oldValue == value) return;
 
     try
     {
+        // CEGUI destroys the old renderer with its settings before rejecting an unknown name
+        if (_propertyName == "WindowRenderer" && !CEGUI::WindowRendererManager::getSingleton().isFactoryPresent(value))
+            throw std::runtime_error("Unknown window renderer '" + CEGUIUtils::stringToQString(value).toStdString() + "'");
+
+        // CEGUI accepts any TabButtonType and fails later when a tab is added
+        if (_propertyName == "TabButtonType" && !value.empty() && !CEGUI::WindowFactoryManager::getSingleton().isFactoryPresent(value))
+            throw std::runtime_error("Unknown widget type '" + CEGUIUtils::stringToQString(value).toStdString() + "'");
+
         CEGUIUtils::setWidgetProperty(manipulator->getWidget(), _propertyName, value);
         manipulator->updateFromWidget(false, true);
         manipulator->update();
@@ -534,6 +612,14 @@ void LayoutPropertyEditCommand::setProperty(const QString& widgetPath, const CEG
     catch (const std::exception& e)
     {
         _invalidValue = true;
+
+        // CEGUI may have changed the property before throwing
+        try
+        {
+            if (manipulator->getWidget()->getProperty(_propertyName) != oldValue)
+                CEGUIUtils::setWidgetProperty(manipulator->getWidget(), _propertyName, oldValue);
+        }
+        catch (const std::exception&) {}
 
         // Restore previous value
         manipulator->updatePropertiesFromWidget({ CEGUIUtils::stringToQString(_propertyName) });
@@ -826,11 +912,17 @@ void LayoutMoveInHierarchyCommand::undo()
         if (newParentManipulator) newParentManipulator->updateFromWidget(true, true);
     }
 
+    _grids.restore(_visualMode);
+
     _visualMode.getHierarchyDockWidget()->refresh();
 }
 
 void LayoutMoveInHierarchyCommand::redo()
 {
+    _grids.save(_visualMode, _newParentPath);
+    for (const auto& rec : _records)
+        _grids.save(_visualMode, rec.oldParentPath);
+
     _visualMode.getScene()->clearSelection();
     _visualMode.getHierarchyDockWidget()->getTreeView()->clearSelection();
 
@@ -896,6 +988,8 @@ void LayoutPasteCommand::undo()
     for (const QString& path : _createdWidgets)
         _visualMode.getScene()->deleteWidgetByPath(path);
 
+    _grids.restore(_visualMode);
+
     _visualMode.getScene()->updatePropertySet();
 
     _createdWidgets.clear();
@@ -905,6 +999,7 @@ void LayoutPasteCommand::redo()
 {
     LayoutScene* scene = _visualMode.getScene();
     auto target = scene->getManipulatorByPath(_targetPath);
+    _grids.save(_visualMode, _targetPath);
 
     scene->clearSelection();
 
@@ -913,8 +1008,7 @@ void LayoutPasteCommand::redo()
     {
         if (!target && !_createdWidgets.empty())
         {
-            assert(false && "Can't paste more than one hierarchy as the root");
-            break;
+            break; // Only one hierarchy can be the root widget
         }
 
         if (auto manipulator = CreateManipulatorFromDataStream(_visualMode, target, stream))
@@ -960,6 +1054,8 @@ void LayoutDuplicateCommand::undo()
     for (const QString& path : _createdWidgets)
         _visualMode.getScene()->deleteWidgetByPath(path);
 
+    _grids.restore(_visualMode);
+
     _visualMode.getScene()->updatePropertySet();
 
     _createdWidgets.clear();
@@ -972,6 +1068,7 @@ void LayoutDuplicateCommand::redo()
     for (auto& rec : _records)
     {
         auto parentManipulator = _visualMode.getScene()->getManipulatorByPath(rec.parentPath);
+        _grids.save(_visualMode, rec.parentPath);
 
         QDataStream stream(&rec.data, QIODevice::ReadOnly);
         if (auto manipulator = CreateManipulatorFromDataStream(_visualMode, parentManipulator, stream, rec.childIndex + 1))
@@ -1033,53 +1130,36 @@ MoveInParentWidgetListCommand::MoveInParentWidgetListCommand(LayoutVisualMode& v
     , _paths(std::move(paths))
     , _delta(delta)
 {
-    // TODO: We currently only support moving one widget at a time.
-    //       Fixing this involves sorting the widgets by their position in
-    //       the parent widget and then either working from the "right" side
-    //       if delta > 0 or from the left side if delta < 0.
-    assert(_paths.size() == 1);
-
     refreshText();
+}
+
+void MoveInParentWidgetListCommand::moveWidget(const QString& path, int step)
+{
+    auto manipulator = _visualMode.getScene()->getManipulatorByPath(path);
+    auto parentManipulator = static_cast<LayoutManipulator*>(manipulator->parentItem());
+    auto widget = manipulator->getWidget();
+
+    if (auto sibling = CEGUIUtils::getSiblingToSwap(*widget, step))
+        widget->getParent()->swapChildren(widget, sibling);
+
+    parentManipulator->updateFromWidget(true, true);
+    parentManipulator->getTreeItem()->refreshOrderingData();
 }
 
 void MoveInParentWidgetListCommand::undo()
 {
     QUndoCommand::undo();
 
-    if (!_delta) return;
-
-    for (const QString& path : _paths)
-    {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(path);
-        auto parentManipulator = static_cast<LayoutManipulator*>(manipulator->parentItem());
-
-        size_t oldPos = parentManipulator->getWidget()->getChildIndex(manipulator->getWidget());
-        size_t newPos = static_cast<size_t>(static_cast<int>(oldPos) - _delta);
-        parentManipulator->getWidget()->swapChildren(oldPos, newPos);
-        assert(newPos == parentManipulator->getWidget()->getChildIndex(manipulator->getWidget()));
-
-        parentManipulator->updateFromWidget(true, true);
-        parentManipulator->getTreeItem()->refreshOrderingData();
-    }
+    for (int i = 0; i < std::abs(_delta); ++i)
+        for (auto it = _paths.crbegin(); it != _paths.crend(); ++it)
+            moveWidget(*it, _delta > 0 ? -1 : 1);
 }
 
 void MoveInParentWidgetListCommand::redo()
 {
-    if (!_delta) return;
-
-    for (const QString& path : _paths)
-    {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(path);
-        auto parentManipulator = static_cast<LayoutManipulator*>(manipulator->parentItem());
-
-        size_t oldPos = parentManipulator->getWidget()->getChildIndex(manipulator->getWidget());
-        size_t newPos = static_cast<size_t>(static_cast<int>(oldPos) + _delta);
-        parentManipulator->getWidget()->swapChildren(oldPos, newPos);
-        assert(newPos == parentManipulator->getWidget()->getChildIndex(manipulator->getWidget()));
-
-        parentManipulator->updateFromWidget(true, true);
-        parentManipulator->getTreeItem()->refreshOrderingData();
-    }
+    for (int i = 0; i < std::abs(_delta); ++i)
+        for (const QString& path : _paths)
+            moveWidget(path, _delta > 0 ? 1 : -1);
 
     QUndoCommand::redo();
 }
@@ -1090,9 +1170,10 @@ bool MoveInParentWidgetListCommand::mergeWith(const QUndoCommand* other)
     if (!otherCmd) return false;
 
     const bool sameSet = std::is_permutation(_paths.cbegin(), _paths.cend(), otherCmd->_paths.cbegin(), otherCmd->_paths.cend());
-    if (!sameSet) return false;
+    // The order of paths depends on the direction
+    if (!sameSet || (_delta > 0) != (otherCmd->_delta > 0)) return false;
 
-    _delta = otherCmd->_delta;
+    _delta += otherCmd->_delta;
     refreshText();
     return true;
 }
