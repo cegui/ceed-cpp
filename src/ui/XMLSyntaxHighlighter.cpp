@@ -37,7 +37,7 @@ void XMLSyntaxHighlighter::rebuildRules()
     keywordFormat.setFontWeight(QFont::Bold);
     keywordFormat.setForeground(isDark ? QColor(86, 182, 194) : QColor(Qt::darkCyan));
 
-    highlightingRules.emplace_back(QRegularExpression("\\b?xml\\b"), keywordFormat);
+    highlightingRules.emplace_back(QRegularExpression("\\?xml\\b"), keywordFormat);
     highlightingRules.emplace_back(QRegularExpression("/>"), keywordFormat);
     highlightingRules.emplace_back(QRegularExpression(">"), keywordFormat);
     highlightingRules.emplace_back(QRegularExpression("</"), keywordFormat);
