@@ -16,7 +16,6 @@
 #include "src/ui/layout/LayoutManipulator.h"
 #include "src/Application.h"
 #include <qmenu.h>
-#include <qtoolbar.h>
 #include <qscrollbar.h>
 #include <qmessagebox.h>
 #include <qsettings.h>
@@ -113,10 +112,6 @@ void LayoutEditor::activate(MainWindow& mainWindow)
 
 void LayoutEditor::placeDocks(MainWindow& mainWindow)
 {
-    auto toolBar = mainWindow.getToolbar("Layout");
-    mainWindow.addToolBar(Qt::ToolBarArea::TopToolBarArea, toolBar);
-    toolBar->show();
-
     auto hierarchyDock = visualMode->getHierarchyDockWidget();
     auto createDock = visualMode->getCreateWidgetDockWidget();
     auto propertyDock = mainWindow.getPropertyDockWidget();
@@ -143,7 +138,6 @@ void LayoutEditor::deactivate(MainWindow& mainWindow)
     visualMode->getCreateWidgetDockWidget()->setObjectName(QString());
     mainWindow.getPropertyDockWidget()->setObjectName(QString());
     mainWindow.getPropertyDockWidget()->setVisible(false);
-    mainWindow.removeToolBar(mainWindow.getToolbar("Layout"));
 
     MultiModeEditor::deactivate(mainWindow);
 }
@@ -453,37 +447,13 @@ void LayoutEditor::createActions(Application& app)
                        "Unlocks the widget and all its child widgets for moving and resizing in the visual editing mode.",
                        QIcon(":/icons/layout_editing/unlock_widget_recursively.png"));
 
-    /*
-        cat.createAction(name = "focus_property_inspector_filter_box", label = "&Focus Property Inspector Filter Box",
-                         help_ = "This allows you to easily press a shortcut and immediately search through properties without having to reach for a mouse.",
-                         icon = QtGui.QIcon("icons/layout_editing/focus_property_inspector_filter_box.png"),
-                         defaultShortcut = QtGui.QKeySequence(QtGui.QKeySequence.Find))
-    */
-}
+    app.registerAction("layout", "zoom_fit", "Zoom to Fit &Window",
+                       "Shows the whole layout.",
+                       QIcon(":/icons/actions/view_fullscreen.png"), QKeySequence(Qt::CTRL | Qt::Key_0));
 
-void LayoutEditor::createToolbar(Application& app)
-{
-    auto toolBar = app.getMainWindow()->createToolbar("Layout");
-    toolBar->addAction(app.getAction("layout/align_hleft"));
-    toolBar->addAction(app.getAction("layout/align_hcentre"));
-    toolBar->addAction(app.getAction("layout/align_hright"));
-    toolBar->addSeparator();
-    toolBar->addAction(app.getAction("layout/align_vtop"));
-    toolBar->addAction(app.getAction("layout/align_vcentre"));
-    toolBar->addAction(app.getAction("layout/align_vbottom"));
-    toolBar->addSeparator();
-    toolBar->addAction(app.getAction("layout/snap_grid"));
-    toolBar->addAction(app.getAction("layout/absolute_mode"));
-    toolBar->addAction(app.getAction("layout/abs_integers_mode"));
-    toolBar->addSeparator();
-    toolBar->addAction(app.getAction("layout/normalise_position"));
-    toolBar->addAction(app.getAction("layout/normalise_size"));
-    toolBar->addAction(app.getAction("layout/round_position"));
-    toolBar->addAction(app.getAction("layout/round_size"));
-    toolBar->addSeparator();
-    toolBar->addAction(app.getAction("layout/move_backward_in_parent_list"));
-    toolBar->addAction(app.getAction("layout/move_forward_in_parent_list"));
-    toolBar->setVisible(false);
+    app.registerAction("layout", "zoom_selection", "Zoom to &Selection",
+                       "Shows the selected widgets as large as possible.",
+                       QIcon(":/icons/actions/zoom_in.png"), QKeySequence(Qt::CTRL | Qt::Key_9));
 }
 
 //---------------------------------------------------------------------

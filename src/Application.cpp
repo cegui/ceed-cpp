@@ -191,7 +191,6 @@ Application::Application(int& argc, char** argv)
     _mainWindow = new MainWindow();
 
     ImagesetEditor::createToolbar(*this);
-    LayoutEditor::createToolbar(*this);
 
     if (splash)
     {

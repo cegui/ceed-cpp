@@ -2,8 +2,23 @@
 #include "src/ui/CEGUIGraphicsScene.h"
 #include "src/cegui/CEGUIManager.h"
 #include "ui_CEGUIWidget.h"
+#include "src/Application.h"
 #include <qlineedit.h>
+#include <qmenu.h>
 #include <qtimer.h>
+
+struct ResolutionPreset
+{
+    const char* size;
+    const char* description;
+};
+
+static const ResolutionPreset resolutionPresets[] =
+{
+    { "800x600", "4:3" }, { "1024x768", "4:3" }, { "1280x720", "HD, 16:9" }, { "1280x800", "Steam Deck, 16:10" },
+    { "1280x1024", "5:4" }, { "1680x1050", "16:10" }, { "1920x1080", "Full HD, 16:9" }, { "1920x1200", "16:10" },
+    { "2560x1080", "Ultrawide, 21:9" }, { "2560x1440", "QHD, 16:9" }, { "3440x1440", "Ultrawide, 21:9" }, { "3840x2160", "4K, 16:9" }
+};
 
 CEGUIWidget::CEGUIWidget(QWidget *parent) :
     QWidget(parent),
@@ -30,6 +45,21 @@ CEGUIWidget::CEGUIWidget(QWidget *parent) :
         if (ui->btnHelp->isChecked() != visible)
             ui->btnHelp->setChecked(visible);
     });
+
+    auto zoomMenu = new QMenu(ui->btnZoom);
+    for (int percent : { 50, 100, 200, 400 })
+        zoomMenu->addAction(QString("%1 %").arg(percent), this, [this, percent]() { ui->view->zoomTo(percent / 100.0); });
+    auto app = qobject_cast<Application*>(qApp);
+    zoomMenu->addSeparator();
+    zoomMenu->addAction(app->getAction("layout/zoom_fit"));
+    zoomMenu->addAction(app->getAction("layout/zoom_selection"));
+    ui->btnZoom->setMenu(zoomMenu);
+
+    for (const auto& preset : resolutionPresets)
+    {
+        ui->resolutionBox->addItem(preset.size);
+        ui->resolutionBox->setItemData(ui->resolutionBox->count() - 1, preset.description, Qt::ToolTipRole);
+    }
 
     ui->resolutionBox->installEventFilter(this);
     connect(ui->resolutionBox->lineEdit(), &QLineEdit::editingFinished, this, &CEGUIWidget::onResolutionTextChanged);
@@ -78,6 +108,7 @@ void CEGUIWidget::setViewFeatures(bool wheelZoom, bool middleButtonScroll, bool 
     ui->view->setContinuousRendering(continuousRendering);
 
     ui->btnHelp->setVisible(help);
+    ui->btnZoom->setVisible(wheelZoom);
 }
 
 void CEGUIWidget::setResolution(int width, int height)
@@ -107,8 +138,24 @@ void CEGUIWidget::updateZoomText()
     // We use the fact that our view is never rotated or sheared, so diagonal contains the scale
     // TODO: use SRT decomposition for stability!
     //assert(ui->view->transform().type() == QTransform::TxScale);
-    QString text("Zoom: %1%");
-    ui->lblZoom->setText(text.arg(static_cast<int>(ui->view->transform().m11() * 100.0)));
+    ui->btnZoom->setText(QString("%1 %").arg(qRound(ui->view->transform().m11() * 100.0)));
+}
+
+void CEGUIWidget::setSelectionText(const QString& text)
+{
+    if (ui->lblSelection->text() != text) ui->lblSelection->setText(text);
+}
+
+void CEGUIWidget::zoomToFit()
+{
+    if (auto scene = getScene())
+        ui->view->zoomToRect(QRectF(0.0, 0.0, scene->getContextWidth(), scene->getContextHeight()), 256.0);
+}
+
+void CEGUIWidget::on_btnSwapResolution_clicked()
+{
+    if (auto scene = getScene())
+        setResolution(static_cast<int>(scene->getContextHeight()), static_cast<int>(scene->getContextWidth()));
 }
 
 void CEGUIWidget::on_debugInfoButton_clicked()

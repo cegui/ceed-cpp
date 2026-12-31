@@ -31,11 +31,14 @@ public:
     void setResolution(int width, int height);
     void setInputEnabled(bool enable);
     void updateZoomText();
+    void setSelectionText(const QString& text);
+    void zoomToFit();
 
 protected slots:
 
     void on_debugInfoButton_clicked();
     void on_btnHelp_toggled(bool checked);
+    void on_btnSwapResolution_clicked();
 
     void onResolutionTextChanged();
 

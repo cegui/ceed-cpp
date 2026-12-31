@@ -16,7 +16,6 @@ public:
 
     static void createSettings(Settings& mgr);
     static void createActions(Application& app);
-    static void createToolbar(Application& app);
 
     LayoutEditor(const QString& filePath);
 

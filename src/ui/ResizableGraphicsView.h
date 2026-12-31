@@ -25,6 +25,8 @@ public:
     void zoomIn();
     void zoomOut();
     void zoomReset();
+    void zoomTo(qreal factor);
+    void zoomToRect(const QRectF& sceneRect, qreal maxFactor);
 
     void setWheelZoomEnabled(bool enabled) { wheelZoomEnabled = enabled; }
     void setMiddleButtonDragScrollEnabled(bool enabled) { middleButtonDragScrollEnabled = enabled; }

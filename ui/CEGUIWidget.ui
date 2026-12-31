@@ -57,35 +57,21 @@
       </sizepolicy>
      </property>
      <layout class="QHBoxLayout" name="horizontalLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
       <property name="leftMargin">
-       <number>0</number>
+       <number>8</number>
       </property>
       <property name="topMargin">
-       <number>4</number>
+       <number>3</number>
       </property>
       <property name="rightMargin">
-       <number>9</number>
+       <number>8</number>
       </property>
       <property name="bottomMargin">
-       <number>0</number>
+       <number>3</number>
       </property>
-      <item>
-       <widget class="QLabel" name="label">
-        <property name="font">
-         <font>
-          <pointsize>6</pointsize>
-          <italic>true</italic>
-          <kerning>true</kerning>
-         </font>
-        </property>
-        <property name="text">
-         <string>Embedded CEGUI</string>
-        </property>
-        <property name="margin">
-         <number>6</number>
-        </property>
-       </widget>
-      </item>
       <item>
        <widget class="QLabel" name="lblCursorPosition">
         <property name="text">
@@ -94,9 +80,9 @@
        </widget>
       </item>
       <item>
-       <widget class="QLabel" name="lblZoom">
+       <widget class="QLabel" name="lblSelection">
         <property name="text">
-         <string>TextLabel</string>
+         <string/>
         </property>
        </widget>
       </item>
@@ -112,6 +98,19 @@
          </size>
         </property>
        </spacer>
+      </item>
+      <item>
+       <widget class="QToolButton" name="btnZoom">
+        <property name="toolTip">
+         <string>Zoom</string>
+        </property>
+        <property name="popupMode">
+         <enum>QToolButton::InstantPopup</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
       </item>
       <item>
        <widget class="QComboBox" name="resolutionBox">
@@ -138,40 +137,27 @@
           <string>Project default</string>
          </property>
         </item>
-        <item>
-         <property name="text">
-          <string>800x600</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>1024x768</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>1280x720</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>1280x1024</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>1650x1080</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>1920x1080</string>
-         </property>
-        </item>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="debugInfoButton">
+       <widget class="QToolButton" name="btnSwapResolution">
+        <property name="toolTip">
+         <string>Swap width and height</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../data/Resources.qrc">
+          <normaloff>:/icons/layout_editing/swap_resolution.png</normaloff>:/icons/layout_editing/swap_resolution.png</iconset>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="debugInfoButton">
+        <property name="toolTip">
+         <string>CEGUI debug information</string>
+        </property>
         <property name="text">
          <string/>
         </property>
@@ -179,19 +165,13 @@
          <iconset resource="../data/Resources.qrc">
           <normaloff>:/icons/cegui/debug_info.png</normaloff>:/icons/cegui/debug_info.png</iconset>
         </property>
-        <property name="autoDefault">
-         <bool>false</bool>
-        </property>
-        <property name="default">
-         <bool>false</bool>
-        </property>
-        <property name="flat">
+        <property name="autoRaise">
          <bool>true</bool>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="btnHelp">
+       <widget class="QToolButton" name="btnHelp">
         <property name="toolTip">
          <string>Show help overlay</string>
         </property>
@@ -205,7 +185,7 @@
         <property name="checkable">
          <bool>true</bool>
         </property>
-        <property name="flat">
+        <property name="autoRaise">
          <bool>true</bool>
         </property>
        </widget>

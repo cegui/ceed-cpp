@@ -6,6 +6,8 @@
 #include <qevent.h>
 #include <qscrollbar.h>
 #include <qlabel.h>
+#include <algorithm>
+#include <cmath>
 
 ResizableGraphicsView::ResizableGraphicsView(QWidget *parent)
     : QGraphicsView(parent)
@@ -41,25 +43,37 @@ void ResizableGraphicsView::setTransform(const QTransform& transform)
     }
 }
 
+// Uses power-of-two steps even after fitting to the window
 void ResizableGraphicsView::zoomIn()
 {
-    zoomFactor = std::min(zoomFactor * 2.0, 256.0);
-    setTransform(QTransform::fromScale(zoomFactor, zoomFactor));
-    emit zoomChanged(zoomFactor);
+    zoomTo(std::exp2(std::floor(std::log2(zoomFactor) + 1.001)));
 }
 
 void ResizableGraphicsView::zoomOut()
 {
-    zoomFactor = std::max(zoomFactor * 0.5, 0.125);
-    setTransform(QTransform::fromScale(zoomFactor, zoomFactor));
-    emit zoomChanged(zoomFactor);
+    zoomTo(std::exp2(std::ceil(std::log2(zoomFactor) - 1.001)));
 }
 
 void ResizableGraphicsView::zoomReset()
 {
-    zoomFactor = 1.0;
-    setTransform(QTransform::fromScale(zoomFactor, zoomFactor));
-    emit zoomChanged(zoomFactor);
+    zoomTo(1.0);
+}
+
+void ResizableGraphicsView::zoomTo(qreal factor)
+{
+    const qreal newFactor = std::clamp(factor, 0.125, 256.0);
+    setTransform(QTransform::fromScale(newFactor, newFactor));
+    emit zoomChanged(newFactor);
+}
+
+void ResizableGraphicsView::zoomToRect(const QRectF& sceneRect, qreal maxFactor)
+{
+    if (sceneRect.isEmpty()) return;
+
+    // Leaves a small margin around sceneRect
+    const QSizeF available = QSizeF(maximumViewportSize()) * 0.95;
+    zoomTo(std::min({ available.width() / sceneRect.width(), available.height() / sceneRect.height(), maxFactor }));
+    centerOn(sceneRect.center());
 }
 
 void ResizableGraphicsView::setHelpEnabled(bool enabled)

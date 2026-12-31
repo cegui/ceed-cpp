@@ -38,6 +38,7 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
 
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
     setLayout(layout);
 
     Application* app = qobject_cast<Application*>(qApp);
@@ -48,7 +49,8 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     scene->ensureDefaultFontExists();
 
     ceguiWidget = new CEGUIWidget(this);
-    layout->addWidget(ceguiWidget);
+    layout->addWidget(createToolbar());
+    layout->addWidget(ceguiWidget, 1);
     ceguiWidget->setScene(scene);
     ceguiWidget->setViewFeatures(true, true, continuousRendering, true);
 
@@ -71,9 +73,10 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     actionMoveBackward = app->getAction("layout/move_backward_in_parent_list");
     actionMoveForward = app->getAction("layout/move_forward_in_parent_list");
 
-    /*
-        self.focusPropertyInspectorFilterBoxAction = action.getAction("layout/focus_property_inspector_filter_box")
-    */
+    actionZoomFit = app->getAction("layout/zoom_fit");
+    actionZoomSelection = app->getAction("layout/zoom_selection");
+
+    connect(scene, &QGraphicsScene::changed, this, &LayoutVisualMode::updateSelectionInfo);
 
     scene->setupContextMenu();
     hierarchyDockWidget->setupContextMenu();
@@ -89,6 +92,56 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     {
         initViewHelpText();
     });
+}
+
+QToolBar* LayoutVisualMode::createToolbar()
+{
+    auto app = qobject_cast<Application*>(qApp);
+    auto toolBar = new QToolBar(this);
+    app->getMainWindow()->setupToolbar(toolBar);
+
+    // An empty id adds a separator
+    for (const char* id : { "align_hleft", "align_hcentre", "align_hright", "", "align_vtop", "align_vcentre", "align_vbottom", "",
+                            "snap_grid", "absolute_mode", "abs_integers_mode", "", "normalise_position", "normalise_size",
+                            "round_position", "round_size", "", "move_backward_in_parent_list", "move_forward_in_parent_list", "",
+                            "show_anchors", "show_lc_handles" })
+    {
+        if (*id)
+            toolBar->addAction(app->getAction(QString("layout/") + id));
+        else
+            toolBar->addSeparator();
+    }
+    return toolBar;
+}
+
+void LayoutVisualMode::updateSelectionInfo()
+{
+    std::set<LayoutManipulator*> selectedWidgets;
+    scene->collectSelectedWidgets(selectedWidgets);
+
+    QString text;
+    if (selectedWidgets.size() == 1)
+    {
+        const LayoutManipulator* manipulator = *selectedWidgets.begin();
+        auto formatPx = [](qreal v) { return (std::abs(v) < 1e15) ? QString::number(qRound64(v)) : QString::number(v, 'g', 6); };
+        text = QString("%1:  x %2, y %3, %4 x %5 px").arg(manipulator->getWidgetName(),
+                formatPx(manipulator->pos().x()), formatPx(manipulator->pos().y()),
+                formatPx(manipulator->rect().width()), formatPx(manipulator->rect().height()));
+    }
+    else if (selectedWidgets.size() > 1)
+        text = QString("%1 widgets selected").arg(selectedWidgets.size());
+    ceguiWidget->setSelectionText(text);
+}
+
+void LayoutVisualMode::zoomToSelection()
+{
+    std::set<LayoutManipulator*> selectedWidgets;
+    scene->collectSelectedWidgets(selectedWidgets);
+
+    QRectF rect;
+    for (const LayoutManipulator* manipulator : selectedWidgets)
+        rect |= manipulator->mapRectToScene(manipulator->rect());
+    ceguiWidget->getView()->zoomToRect(rect, 4.0);
 }
 
 void LayoutVisualMode::initViewHelpText()
@@ -122,7 +175,7 @@ void LayoutVisualMode::activate(MainWindow& mainWindow, bool editorActivated)
     mainWindow.getPropertyDockWidget()->setEnabled(true);
 
     createWidgetDockWidget->setEnabled(true);
-    mainWindow.getToolbar("Layout")->setEnabled(true);
+    createWidgetDockWidget->refreshRecent();
 
     mainWindow.setEditorMenuEnabled(true);
 
@@ -143,7 +196,6 @@ bool LayoutVisualMode::deactivate(MainWindow& mainWindow, bool editorDeactivated
     hierarchyDockWidget->setEnabled(false);
     mainWindow.getPropertyDockWidget()->setEnabled(false);
     createWidgetDockWidget->setEnabled(false);
-    mainWindow.getToolbar("Layout")->setEnabled(false);
 
     mainWindow.setEditorMenuEnabled(false);
 
@@ -208,9 +260,8 @@ void LayoutVisualMode::rebuildEditorMenu(QMenu* editorMenu)
     editorMenu->addAction(actionMoveBackward);
     editorMenu->addAction(actionMoveForward);
     editorMenu->addSeparator();
-/*
-        editorMenu.addAction(self.focusPropertyInspectorFilterBoxAction)
-*/
+    editorMenu->addAction(actionZoomFit);
+    editorMenu->addAction(actionZoomSelection);
 }
 
 void LayoutVisualMode::createActiveStateConnections()
@@ -231,6 +282,8 @@ void LayoutVisualMode::createActiveStateConnections()
     _activeStateConnections.push_back(connect(actionRoundSize, &QAction::triggered, scene, &LayoutScene::roundSizeOfSelectedWidgets));
     _activeStateConnections.push_back(connect(actionMoveBackward, &QAction::triggered, [this]() { scene->moveSelectedWidgetsInParentWidgetLists(-1); }));
     _activeStateConnections.push_back(connect(actionMoveForward, &QAction::triggered, [this]() { scene->moveSelectedWidgetsInParentWidgetLists(+1); }));
+    _activeStateConnections.push_back(connect(actionZoomFit, &QAction::triggered, ceguiWidget, &CEGUIWidget::zoomToFit));
+    _activeStateConnections.push_back(connect(actionZoomSelection, &QAction::triggered, this, &LayoutVisualMode::zoomToSelection));
 
     auto app = qobject_cast<Application*>(qApp);
     auto treeView = static_cast<WidgetHierarchyTreeView*>(hierarchyDockWidget->getTreeView());

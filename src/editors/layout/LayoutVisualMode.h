@@ -19,6 +19,7 @@ class CEGUIGraphicsView;
 class CreateWidgetDockWidget;
 class WidgetHierarchyDockWidget;
 class QDockWidget;
+class QToolBar;
 class QMenu;
 class QAction;
 
@@ -70,6 +71,9 @@ protected:
     void initViewHelpText();
     void createActiveStateConnections();
     void focusPropertyInspectorFilterBox();
+    QToolBar* createToolbar();
+    void updateSelectionInfo();
+    void zoomToSelection();
 
     mutable QBrush snapGridBrush;
     mutable bool snapGridBrushValid = false;
@@ -97,6 +101,8 @@ protected:
     QAction* actionAbsoluteMode = nullptr;
     QAction* actionAbsoluteIntegerMode = nullptr;
     QAction* actionSnapGrid = nullptr;
+    QAction* actionZoomFit = nullptr;
+    QAction* actionZoomSelection = nullptr;
 };
 
 #endif // LAYOUTVISUALMODE_H
