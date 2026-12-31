@@ -100,16 +100,7 @@ void LayoutEditor::activate(MainWindow& mainWindow)
     visualMode->getCreateWidgetDockWidget()->setObjectName("CreateWidgetDockWidget");
     mainWindow.getPropertyDockWidget()->setObjectName("Property dock widget");
 
-    mainWindow.addDockWidget(Qt::LeftDockWidgetArea, visualMode->getHierarchyDockWidget());
-    visualMode->getHierarchyDockWidget()->setVisible(true);
-    mainWindow.addDockWidget(Qt::LeftDockWidgetArea, visualMode->getCreateWidgetDockWidget());
-    visualMode->getCreateWidgetDockWidget()->setVisible(true);
-    mainWindow.addDockWidget(Qt::RightDockWidgetArea, mainWindow.getPropertyDockWidget());
-    mainWindow.getPropertyDockWidget()->setVisible(true);
-
-    auto toolBar = mainWindow.getToolbar("Layout");
-    mainWindow.addToolBar(Qt::ToolBarArea::TopToolBarArea, toolBar);
-    toolBar->show();
+    placeDocks(mainWindow);
 
     auto editorMenu = mainWindow.getEditorMenu();
     editorMenu->setTitle("&Layout");
@@ -118,6 +109,25 @@ void LayoutEditor::activate(MainWindow& mainWindow)
     editorMenu->menuAction()->setEnabled(tabs.currentWidget() == visualMode);
 
     mainWindow.restoreEditorWorkspace("layout");
+}
+
+void LayoutEditor::placeDocks(MainWindow& mainWindow)
+{
+    auto toolBar = mainWindow.getToolbar("Layout");
+    mainWindow.addToolBar(Qt::ToolBarArea::TopToolBarArea, toolBar);
+    toolBar->show();
+
+    auto hierarchyDock = visualMode->getHierarchyDockWidget();
+    auto createDock = visualMode->getCreateWidgetDockWidget();
+    auto propertyDock = mainWindow.getPropertyDockWidget();
+    for (QDockWidget* dock : std::initializer_list<QDockWidget*>{ hierarchyDock, createDock, propertyDock })
+    {
+        dock->setFloating(false);
+        mainWindow.addDockWidget((dock == propertyDock) ? Qt::RightDockWidgetArea : Qt::LeftDockWidgetArea, dock);
+        dock->setVisible(true);
+    }
+    mainWindow.tabifyDockWidget(hierarchyDock, createDock);
+    hierarchyDock->raise();
 }
 
 void LayoutEditor::deactivate(MainWindow& mainWindow)

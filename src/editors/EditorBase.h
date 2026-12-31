@@ -37,6 +37,7 @@ public:
     virtual void finalize();
     virtual void activate(MainWindow& mainWindow);
     virtual void deactivate(MainWindow& mainWindow);
+    virtual void placeDocks(MainWindow& /*mainWindow*/) {} // Places the editor's docks and toolbars in their default positions
     virtual void saveState(QSettings& /*settings*/, const QString& /*rootPath*/) const {}
     virtual void restoreState(const QSettings& /*settings*/, const QString& /*rootPath*/) {}
     void reloadData();

@@ -55,6 +55,9 @@
 // https://bugreports.qt.io/browse/QTBUG-89138
 #include <qlineedit.h>
 
+// Ignores saved panel layouts from other workspace versions
+constexpr int workspaceVersion = 2;
+
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow)
@@ -96,18 +99,14 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(ui->tabs->tabBar(), SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(slot_tabBarCustomContextMenuRequested(QPoint)));
 
     projectManager = new ProjectManager(this);
-    //projectManager->setVisible(false);
     connect(projectManager, &ProjectManager::itemOpenRequested, this, &MainWindow::openEditorTab);
     projectManager->setFileOpenCheck([this](const QString& path)
     {
         return std::any_of(activeEditors.begin(), activeEditors.end(), [&path](const EditorBasePtr& editor) { return QFileInfo(editor->getFilePath()) == QFileInfo(path); });
     });
-    addDockWidget(Qt::DockWidgetArea::LeftDockWidgetArea, projectManager);
 
     fsBrowser = new FileSystemBrowser(this);
-    //fsBrowser->setVisible(false);
     connect(fsBrowser, &FileSystemBrowser::fileOpenRequested, this, &MainWindow::openEditorTab);
-    addDockWidget(Qt::DockWidgetArea::LeftDockWidgetArea, fsBrowser);
 
     auto propertyWidget = new QtnPropertyWidget();
     propertyWidget->setParts(QtnPropertyWidgetPartsDescriptionPanel);
@@ -119,10 +118,10 @@ MainWindow::MainWindow(QWidget *parent) :
     addDockWidget(Qt::DockWidgetArea::RightDockWidgetArea, propertyDockWidget);
 
     undoViewer = new UndoViewer(this);
-    undoViewer->setVisible(false);
-    addDockWidget(Qt::DockWidgetArea::LeftDockWidgetArea, undoViewer);
 
+    setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
     setupToolbars();
+    placeDefaultDocks();
 
     _startPage = new StartPage({ ui->actionOpenProject, ui->actionNewProject, ui->actionOpenFile }, this);
     ui->verticalLayout_3->addWidget(_startPage);
@@ -212,12 +211,13 @@ MainWindow::MainWindow(QWidget *parent) :
 
     _statusBarLabel = new QLabel(statusBar());
     _statusBarLabel->setTextFormat(Qt::RichText); // FIXME QTBUG 5.15.2: non-rich text in a status bar on Win10 is broken when drag&drop
-    statusBar()->addWidget(_statusBarLabel);
+    _statusBarLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // Long messages should not widen the window
+    statusBar()->addWidget(_statusBarLabel, 1);
 
     if (settings->contains("window-geometry"))
         restoreGeometry(settings->value("window-geometry").toByteArray());
     if (settings->contains("window-state"))
-        restoreState(settings->value("window-state").toByteArray());
+        restoreState(settings->value("window-state").toByteArray(), workspaceVersion);
 
     installEventFilter(this); // See eventFilter below
 }
@@ -310,7 +310,7 @@ void MainWindow::setupToolbar(QToolBar* toolBar)
     const int iconSize = std::max(16, tbIconSizeEntry->value().toInt());
     toolBar->setIconSize(QSize(iconSize, iconSize));
 
-    connect(tbIconSizeEntry, &SettingsEntry::valueChanged, [toolBar](const QVariant& newValue)
+    connect(tbIconSizeEntry, &SettingsEntry::valueChanged, toolBar, [toolBar](const QVariant& newValue)
     {
         const int iconSize = std::max(16, newValue.toInt());
         toolBar->setIconSize(QSize(iconSize, iconSize));
@@ -333,20 +333,98 @@ QToolBar* MainWindow::getToolbar(const QString& name) const
 void MainWindow::saveEditorWorkspace(const QString& editorType)
 {
     auto&& settings = qobject_cast<Application*>(qApp)->getSettings()->getQSettings();
-    settings->setValue("workspace/" + editorType, saveState());
+    settings->setValue("workspace/" + editorType, saveState(workspaceVersion));
 }
 
 void MainWindow::restoreEditorWorkspace(const QString& editorType)
 {
     auto&& settings = qobject_cast<Application*>(qApp)->getSettings()->getQSettings();
     const QString key = "workspace/" + editorType;
-    if (settings->contains(key))
-        restoreState(settings->value(key).toByteArray());
+    if (settings->contains(key) && restoreState(settings->value(key).toByteArray(), workspaceVersion)) return;
+
+    // Defers dock sizing until the newly added docks receive their initial layout
+    QTimer::singleShot(0, this, &MainWindow::setDefaultDockSizes);
+}
+
+void MainWindow::placeDefaultDocks()
+{
+    for (QToolBar* toolBar : { ui->toolBarStandard, ui->toolBarEdit, ui->toolBarView, ui->toolBarProject })
+    {
+        addToolBar(Qt::TopToolBarArea, toolBar);
+        toolBar->show();
+    }
+
+    for (QDockWidget* dock : std::initializer_list<QDockWidget*>{ projectManager, fsBrowser, undoViewer })
+    {
+        dock->setFloating(false);
+        addDockWidget(Qt::LeftDockWidgetArea, dock);
+        dock->setVisible(dock != undoViewer);
+    }
+    tabifyDockWidget(projectManager, fsBrowser);
+    tabifyDockWidget(fsBrowser, undoViewer);
+    projectManager->raise();
+}
+
+void MainWindow::setDefaultDockSizes()
+{
+    QList<QDockWidget*> docks, leftDocks;
+    QList<int> widths, heights;
+    for (QDockWidget* dock : findChildren<QDockWidget*>(Qt::FindDirectChildrenOnly))
+    {
+        if (dock->isHidden() || dock->isFloating()) continue;
+
+        const auto area = dockWidgetArea(dock);
+        if (area != Qt::LeftDockWidgetArea && area != Qt::RightDockWidgetArea) continue;
+
+        docks.append(dock);
+        widths.append((area == Qt::RightDockWidgetArea) ? 380 : 290);
+        if (area == Qt::LeftDockWidgetArea)
+        {
+            leftDocks.append(dock);
+            heights.append((dock == projectManager || dock == fsBrowser) ? 300 : 500);
+        }
+    }
+    resizeDocks(docks, widths, Qt::Horizontal);
+    resizeDocks(leftDocks, heights, Qt::Vertical);
+}
+
+void MainWindow::on_actionResetWorkspace_triggered()
+{
+    ui->actionHidePanels->setChecked(false);
+    qobject_cast<Application*>(qApp)->getSettings()->getQSettings()->remove("workspace");
+
+    placeDefaultDocks();
+    if (currentEditor) currentEditor->placeDocks(*this);
+    QTimer::singleShot(0, this, &MainWindow::setDefaultDockSizes);
+}
+
+void MainWindow::on_actionHidePanels_toggled(bool isChecked)
+{
+    setPanelsHidden(isChecked);
+}
+
+void MainWindow::setPanelsHidden(bool hidden)
+{
+    if (hidden == !_stateBeforeHidingPanels.isEmpty()) return;
+
+    if (hidden)
+    {
+        _stateBeforeHidingPanels = saveState(workspaceVersion);
+        const auto docks = findChildren<QDockWidget*>(Qt::FindDirectChildrenOnly);
+        for (QDockWidget* dock : docks)
+            dock->hide();
+    }
+    else
+    {
+        restoreState(_stateBeforeHidingPanels, workspaceVersion);
+        _stateBeforeHidingPanels.clear();
+    }
 }
 
 void MainWindow::setStatusMessage(const QString& msg)
 {
     _statusBarLabel->setText(msg);
+    _statusBarLabel->setToolTip(msg);
 }
 
 QAction* MainWindow::getActionCut() const
@@ -422,8 +500,9 @@ bool MainWindow::on_actionQuit_triggered()
     if (ui->tabs->count() > 0) return false;
 
     // Save geometry and state of this window to QSettings
+    setPanelsHidden(false);
     settings->setValue("window-geometry", saveGeometry());
-    settings->setValue("window-state", saveState());
+    settings->setValue("window-state", saveState(workspaceVersion));
 
     QApplication::quit();
 
@@ -819,6 +898,9 @@ void MainWindow::on_tabs_currentChanged(int index)
     // To fight flicker
     ui->tabs->setUpdatesEnabled(false);
 
+    // Restores hidden panels before switching so editors save and restore their visible state
+    setPanelsHidden(false);
+
     if (currentEditor)
     {
         disconnect(currentEditor, &EditorBase::undoAvailable, this, &MainWindow::onUndoAvailable);
@@ -879,6 +961,8 @@ void MainWindow::on_tabs_currentChanged(int index)
         connect(currentEditor, &EditorBase::filePathChanged, this, &MainWindow::onEditorFilePathChanged);
         connect(currentEditor, &EditorBase::fileChangedExternally, this, &MainWindow::onEditorFileChangedExternally);
     }
+
+    setPanelsHidden(ui->actionHidePanels->isChecked());
 
     ui->tabs->setUpdatesEnabled(true);
 }

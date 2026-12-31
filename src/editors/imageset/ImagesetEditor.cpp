@@ -78,13 +78,8 @@ void ImagesetEditor::activate(MainWindow& mainWindow)
 {
     MultiModeEditor::activate(mainWindow);
 
-    auto toolBar = mainWindow.getToolbar("Imageset");
-    mainWindow.addToolBar(Qt::ToolBarArea::TopToolBarArea, toolBar);
-    toolBar->show();
-
     visualMode->getDockWidget()->setObjectName("ImagesetEditorDockWidget");
-    mainWindow.addDockWidget(Qt::RightDockWidgetArea, visualMode->getDockWidget());
-    visualMode->getDockWidget()->setVisible(true);
+    placeDocks(mainWindow);
 
     auto editorMenu = mainWindow.getEditorMenu();
     editorMenu->setTitle("&Imageset");
@@ -93,6 +88,17 @@ void ImagesetEditor::activate(MainWindow& mainWindow)
     editorMenu->menuAction()->setEnabled(tabs.currentWidget() == visualMode);
 
     mainWindow.restoreEditorWorkspace("imageset");
+}
+
+void ImagesetEditor::placeDocks(MainWindow& mainWindow)
+{
+    auto toolBar = mainWindow.getToolbar("Imageset");
+    mainWindow.addToolBar(Qt::ToolBarArea::TopToolBarArea, toolBar);
+    toolBar->show();
+
+    visualMode->getDockWidget()->setFloating(false);
+    mainWindow.addDockWidget(Qt::RightDockWidgetArea, visualMode->getDockWidget());
+    visualMode->getDockWidget()->setVisible(true);
 }
 
 void ImagesetEditor::deactivate(MainWindow& mainWindow)

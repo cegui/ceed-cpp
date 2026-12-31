@@ -37,6 +37,7 @@ public:
     void setEditorMenuEnabled(bool enabled);
     QToolBar* createToolbar(const QString& name);
     QToolBar* getToolbar(const QString& name) const;
+    void setupToolbar(QToolBar* toolBar);
     void saveEditorWorkspace(const QString& editorType);
     void restoreEditorWorkspace(const QString& editorType);
     void setStatusMessage(const QString& msg);
@@ -75,6 +76,8 @@ private slots:
 
     bool on_actionQuit_triggered();
     void on_actionStatusbar_toggled(bool arg1);
+    void on_actionHidePanels_toggled(bool isChecked);
+    void on_actionResetWorkspace_triggered();
     void on_actionCommandPalette_triggered();
     void on_actionOpenProject_triggered();
     void on_actionFullScreen_triggered();
@@ -133,7 +136,10 @@ private:
     virtual void closeEvent(QCloseEvent* event) override;
 
     void setupToolbars();
-    void setupToolbar(QToolBar* toolBar);
+
+    void placeDefaultDocks();
+    void setDefaultDockSizes();
+    void setPanelsHidden(bool hidden);
     void updateStartPage();
 
     void updateProjectDependentUI(CEGUIProject* newProject);
@@ -156,6 +162,7 @@ private:
     UndoViewer* undoViewer = nullptr;
     QDockWidget* propertyDockWidget = nullptr;
     StartPage* _startPage = nullptr;
+    QByteArray _stateBeforeHidingPanels; // Empty when panels are visible
     SettingsDialog* settingsDialog = nullptr;
     RecentlyUsedMenuEntry* recentlyUsedFiles = nullptr;
     RecentlyUsedMenuEntry* recentlyUsedProjects = nullptr;

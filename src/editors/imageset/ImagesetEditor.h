@@ -30,6 +30,7 @@ public:
     virtual void initialize() override;
     virtual void activate(MainWindow& mainWindow) override;
     virtual void deactivate(MainWindow& mainWindow) override;
+    virtual void placeDocks(MainWindow& mainWindow) override;
 
     // Application commands implementation
     virtual void copy() override;

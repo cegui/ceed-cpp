@@ -52,6 +52,18 @@
     </sizepolicy>
    </property>
    <layout class="QVBoxLayout" name="verticalLayout_3">
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
     <item>
      <widget class="QTabWidget" name="tabs">
       <property name="tabPosition">
@@ -181,6 +193,8 @@
     <addaction name="actionCommandPalette"/>
     <addaction name="separator"/>
     <addaction name="actionStatusbar"/>
+    <addaction name="actionHidePanels"/>
+    <addaction name="actionResetWorkspace"/>
     <addaction name="separator"/>
     <addaction name="actionZoomIn"/>
     <addaction name="actionZoomOut"/>
@@ -237,7 +251,6 @@
    <addaction name="actionOpenProject"/>
    <addaction name="separator"/>
    <addaction name="actionSave"/>
-   <addaction name="actionSaveAs"/>
    <addaction name="actionSaveAll"/>
    <addaction name="actionSaveProject"/>
   </widget>
@@ -273,7 +286,7 @@
    <addaction name="actionZoomOut"/>
    <addaction name="actionZoomReset"/>
    <addaction name="separator"/>
-   <addaction name="actionFullScreen"/>
+   <addaction name="actionHidePanels"/>
    <addaction name="actionCommandPalette"/>
   </widget>
   <widget class="QToolBar" name="toolBarProject">
@@ -287,7 +300,6 @@
     <bool>false</bool>
    </attribute>
    <addaction name="actionReloadResources"/>
-   <addaction name="actionProjectSettings"/>
   </widget>
   <action name="actionAbout">
    <property name="icon">
@@ -308,6 +320,26 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+P</string>
+   </property>
+  </action>
+  <action name="actionHidePanels">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../data/Resources.qrc">
+     <normaloff>:/icons/actions/hide_panels.png</normaloff>:/icons/actions/hide_panels.png</iconset>
+   </property>
+   <property name="text">
+    <string>Hide All Panels</string>
+   </property>
+   <property name="shortcut">
+    <string>Shift+F11</string>
+   </property>
+  </action>
+  <action name="actionResetWorkspace">
+   <property name="text">
+    <string>Reset Panels and Toolbars</string>
    </property>
   </action>
   <action name="actionLicense">
@@ -369,8 +401,15 @@
    </property>
   </action>
   <action name="actionNewProject">
+   <property name="icon">
+    <iconset resource="../data/Resources.qrc">
+     <normaloff>:/icons/actions/new_project.png</normaloff>:/icons/actions/new_project.png</iconset>
+   </property>
    <property name="text">
     <string>Project</string>
+   </property>
+   <property name="iconText">
+    <string>New Project</string>
    </property>
   </action>
   <action name="actionOpenFile">
