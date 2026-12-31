@@ -89,21 +89,27 @@ CEGUIManager::~CEGUIManager()
 
 void CEGUIManager::shutdown()
 {
-    if (!initialized) return;
+    if (initialized)
+    {
+        unloadProject();
+        logger->unsubscribeAll();
+        cleanCEGUIResources();
+        makeOpenGLContextCurrent(); // cleanCEGUIResources() releases the context
+        CEGUI::OpenGL3Renderer::destroySystem();
+        doneOpenGLContextCurrent();
 
-    logger->unsubscribeAll();
-    cleanCEGUIResources();
-    makeOpenGLContextCurrent(); // cleanCEGUIResources() releases the context
-    CEGUI::OpenGL3Renderer::destroySystem();
-    doneOpenGLContextCurrent();
+        delete debugInfo;
+        debugInfo = nullptr;
+        delete logger;
+        logger = nullptr;
+        initialized = false;
+    }
 
-    delete debugInfo;
-    debugInfo = nullptr;
-    delete logger;
-    logger = nullptr;
+    // Free context resources even after a failed initialization attempt
+    delete surface;
+    surface = nullptr;
     delete glContext;
     glContext = nullptr;
-    initialized = false;
 }
 
 CEGUIProject* CEGUIManager::createProject(const QString& filePath, bool createResourceDirs)
@@ -773,7 +779,7 @@ void CEGUIManager::getAvailableWidgetsBySkin(std::map<QString, QStringList>& out
 // See Widgets example from CEGUI
 void CEGUIManager::initializePreviewWidgetSpecific(CEGUI::Window* widgetInstance, const QString& widgetType)
 {
-    if (auto spinner = dynamic_cast<CEGUI::Spinner*>(widgetInstance))
+    if (dynamic_cast<CEGUI::Spinner*>(widgetInstance))
         widgetInstance->setText("123");
     else if (dynamic_cast<CEGUI::MultiLineEditbox*>(widgetInstance) || widgetType.endsWith("StaticText"))
         widgetInstance->setText(CEGUIUtils::qStringToString(widgetType + "\nMultiline multiline multiline multiline"));
@@ -977,6 +983,10 @@ const QImage* CEGUIManager::getWidgetPreviewImage(const QString& widgetType, int
     auto renderingSurface = new CEGUI::RenderingSurface(*renderTarget);
     widgetInstance->setRenderingSurface(renderingSurface);
 
+    // CEGUI only draws windows that belong to a GUI context
+    auto& previewContext = CEGUI::System::getSingleton().createGUIContext(*renderTarget);
+    previewContext.setRootWindow(widgetInstance);
+
     makeOpenGLContextCurrent();
 
     // Create FBO of an actual object size
@@ -1005,13 +1015,14 @@ const QImage* CEGUIManager::getWidgetPreviewImage(const QString& widgetType, int
 
     delete temporaryFBO;
     CEGUI::WindowManager::getSingleton().destroyWindow(widgetInstance);
+    CEGUI::System::getSingleton().destroyGUIContext(previewContext);
     delete renderingSurface;
     delete renderTarget;
 
     doneOpenGLContextCurrent();
 
     if (!error.isEmpty())
-        throw error;
+        throw std::runtime_error(error.toStdString());
 
     Utils::fillTransparencyWithChecker(result);
 
