@@ -17,6 +17,9 @@
 #include <CEGUI/GUIContext.h>
 #include <CEGUI/widgets/TabControl.h>
 #include <CEGUI/widgets/TabButton.h>
+#include <CEGUI/GlobalEventSet.h>
+#include <CEGUI/Window.h>
+#include <qtimer.h>
 #include <qgraphicssceneevent.h>
 #include <qevent.h>
 #include <qmimedata.h>
@@ -39,6 +42,35 @@ LayoutScene::LayoutScene(LayoutVisualMode& visualMode)
     , _visualMode(visualMode)
 {
     connect(this, &LayoutScene::selectionChanged, this, &LayoutScene::onSelectionChanged);
+
+    auto& globalEvents = CEGUI::GlobalEventSet::getSingleton();
+    _ceguiSizedConnection = globalEvents.subscribeEvent(CEGUI::Element::EventNamespace + '/' + CEGUI::Element::EventSized,
+                                                        CEGUI::Event::Subscriber(&LayoutScene::onCEGUIGeometryChanged, this));
+    _ceguiMovedConnection = globalEvents.subscribeEvent(CEGUI::Element::EventNamespace + '/' + CEGUI::Element::EventMoved,
+                                                        CEGUI::Event::Subscriber(&LayoutScene::onCEGUIGeometryChanged, this));
+}
+
+// Called for every CEGUI element. Only schedules one update of the manipulators.
+bool LayoutScene::onCEGUIGeometryChanged(const CEGUI::EventArgs& args)
+{
+    if (_manipulatorSyncPending || !_rootManipulator) return false;
+
+    auto window = dynamic_cast<CEGUI::Window*>(static_cast<const CEGUI::ElementEventArgs&>(args).element);
+    if (!window || window->getGUIContextPtr() != ceguiContext) return false;
+
+    _manipulatorSyncPending = true;
+    QTimer::singleShot(0, this, &LayoutScene::syncManipulatorsWithWidgets);
+    return false;
+}
+
+void LayoutScene::syncManipulatorsWithWidgets()
+{
+    // Skipped while dragging, mouseReleaseEvent() does the update afterwards
+    if (mouseGrabberItem()) return;
+
+    _manipulatorSyncPending = false;
+    updateFromWidgets();
+    updateAnchorItems();
 }
 
 LayoutScene::~LayoutScene()
@@ -1655,6 +1687,9 @@ void LayoutScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event)
 void LayoutScene::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
 {
     CEGUIGraphicsScene::mouseReleaseEvent(event);
+
+    if (_manipulatorSyncPending)
+        QTimer::singleShot(0, this, &LayoutScene::syncManipulatorsWithWidgets);
 
     if (_anchorSnapTarget)
     {

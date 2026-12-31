@@ -4,6 +4,7 @@
 #include "src/ui/CEGUIGraphicsScene.h"
 #include <CEGUI/HorizontalAlignment.h>
 #include <CEGUI/VerticalAlignment.h>
+#include <CEGUI/Event.h>
 #include <qmenu.h>
 #include <set>
 
@@ -91,6 +92,9 @@ protected:
 
     void updateStatusMessage();
 
+    bool onCEGUIGeometryChanged(const CEGUI::EventArgs& args);
+    void syncManipulatorsWithWidgets();
+
     virtual void dragEnterEvent(QGraphicsSceneDragDropEvent* event) override;
     virtual void dragLeaveEvent(QGraphicsSceneDragDropEvent* event) override;
     virtual void dragMoveEvent(QGraphicsSceneDragDropEvent* event) override;
@@ -115,6 +119,11 @@ protected:
     LayoutManipulator* _dragDropTarget = nullptr;
 
     QPointF _lastCursorPos;
+
+    // CEGUI also changes widgets itself, e.g. in layout containers or when a parent is resized
+    CEGUI::Event::ScopedConnection _ceguiSizedConnection;
+    CEGUI::Event::ScopedConnection _ceguiMovedConnection;
+    bool _manipulatorSyncPending = false;
 
     // Anchor editing items
     LayoutManipulator* _anchorTarget = nullptr;
