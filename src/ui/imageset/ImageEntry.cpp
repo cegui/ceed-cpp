@@ -151,6 +151,16 @@ void ImageEntry::updateListItem()
 
     listItem->setText(name());
 
+    ImagesetEntry* imagesetEntry = static_cast<ImagesetEntry*>(parentItem());
+    const qint64 key = (imagesetEntry && !imagesetEntry->pixmap().isNull()) ? imagesetEntry->pixmap().cacheKey() : 0;
+    const QRect previewRect(qRound(pos().x()), qRound(pos().y()),
+                            std::max(1, qRound(rect().width())), std::max(1, qRound(rect().height())));
+    if (key == _cachedPreviewKey && previewRect == _cachedPreviewRect && !listItem->icon().isNull())
+        return;
+
+    _cachedPreviewKey = key;
+    _cachedPreviewRect = previewRect;
+
     QPixmap pixmap = getPixmap();
     if (pixmap.isNull())
     {
@@ -165,7 +175,7 @@ void ImageEntry::updateListItem()
         QPainter painter(&preview);
         painter.setBrush(Utils::getCheckerboardBrush());
         painter.drawRect(0, 0, previewWidth, previewHeight);
-        QPixmap scaledPixmap = getPixmap().scaled(QSize(previewWidth, previewHeight), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        QPixmap scaledPixmap = pixmap.scaled(QSize(previewWidth, previewHeight), Qt::KeepAspectRatio, Qt::SmoothTransformation);
         painter.drawPixmap((previewWidth - scaledPixmap.width()) / 2, (previewHeight - scaledPixmap.height()) / 2, scaledPixmap);
         painter.end();
 

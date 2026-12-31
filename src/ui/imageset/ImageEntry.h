@@ -78,6 +78,9 @@ protected:
     bool potentialMove = false;
     QPointF oldPosition;
     bool resized = false;
+
+    QRect _cachedPreviewRect;
+    qint64 _cachedPreviewKey = 0;
 };
 
 Q_DECLARE_METATYPE(ImageEntry*); // For storing in list items of the ImagesetEditorDockWidget
