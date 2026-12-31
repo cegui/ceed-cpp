@@ -108,7 +108,7 @@ void QtnPropertyWidget::updateParts()
 	// clear layout
 	while (!m_layout->isEmpty())
 	{
-		m_layout->takeAt(0);
+		delete m_layout->takeAt(0);
 	}
 
 	// check toolbar

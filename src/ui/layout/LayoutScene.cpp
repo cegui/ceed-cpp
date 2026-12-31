@@ -89,11 +89,11 @@ void LayoutScene::setupContextMenu()
 
     // Create widget specific actions
 
+    _contextMenu = new QMenu(&_visualMode);
     setupActionsForTabControl();
 
     // Compose the menu
 
-    _contextMenu = new QMenu(&_visualMode);
     for (auto& pair : _widgetActions)
     {
         for (auto& actionConditon : pair.second)
@@ -121,7 +121,7 @@ void LayoutScene::setupContextMenu()
 
     auto actionAnchorPresets = new QAction(QIcon(":/icons/anchors/SelfBottom.png"), "Anchor Presets", _contextMenu);
     _contextMenu->addAction(actionAnchorPresets);
-    connect(actionAnchorPresets, &QAction::triggered, [this]() { showAnchorPopupMenu(QCursor::pos()); });
+    connect(actionAnchorPresets, &QAction::triggered, this, [this]() { showAnchorPopupMenu(QCursor::pos()); });
 
     if (auto actionShowAnchors = app->getAction("layout/show_anchors"))
     {
@@ -158,7 +158,7 @@ void LayoutScene::setupActionsForTabControl()
     {
         action->setToolTip("Add a new tab page to the selected TabControl(s)");
         action->setStatusTip("Add a new tab page to the selected TabControl(s)");
-        connect(action, &QAction::triggered, [this]()
+        connect(action, &QAction::triggered, this, [this]()
         {
             std::set<LayoutManipulator*> selectedWidgets;
             collectSelectedWidgets(selectedWidgets);
@@ -186,7 +186,7 @@ void LayoutScene::setupActionsForTabControl()
     {
         action->setToolTip("Remove the tab under the cursor");
         action->setStatusTip("Remove the tab under the cursor");
-        connect(action, &QAction::triggered, [this]()
+        connect(action, &QAction::triggered, this, [this]()
         {
             if (!_contextMenuWidget) return;
             auto tabCtl = dynamic_cast<CEGUI::TabControl*>(_contextMenuWidget->getWidget());
@@ -214,7 +214,7 @@ void LayoutScene::setupActionsForTabControl()
     {
         action->setToolTip("Rename the tab under the cursor");
         action->setStatusTip("Rename the tab under the cursor");
-        connect(action, &QAction::triggered, [this]()
+        connect(action, &QAction::triggered, this, [this]()
         {
             if (!_contextMenuWidget) return;
             auto tabCtl = dynamic_cast<CEGUI::TabControl*>(_contextMenuWidget->getWidget());
@@ -241,7 +241,7 @@ void LayoutScene::setupActionsForTabControl()
     {
         action->setToolTip("Switch to the previous tab in the current TabControl");
         action->setStatusTip("Switch to the previous tab in the current TabControl");
-        connect(action, &QAction::triggered, [this]()
+        connect(action, &QAction::triggered, this, [this]()
         {
             if (!_contextMenuWidget) return;
 
@@ -265,7 +265,7 @@ void LayoutScene::setupActionsForTabControl()
     {
         action->setToolTip("Switch to the next tab in the current TabControl");
         action->setStatusTip("Switch to the next tab in the current TabControl");
-        connect(action, &QAction::triggered, [this]()
+        connect(action, &QAction::triggered, this, [this]()
         {
             if (!_contextMenuWidget) return;
 
@@ -289,7 +289,7 @@ void LayoutScene::setupActionsForTabControl()
     {
         action->setToolTip("Switch to the tab under the cursor");
         action->setStatusTip("Switch to the tab under the cursor");
-        connect(action, &QAction::triggered, [this]()
+        connect(action, &QAction::triggered, this, [this]()
         {
             if (!_contextMenuWidget) return;
             auto tabCtl = dynamic_cast<CEGUI::TabControl*>(_contextMenuWidget->getWidget());

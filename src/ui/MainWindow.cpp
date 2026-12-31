@@ -128,9 +128,11 @@ MainWindow::MainWindow(QWidget *parent) :
         docsToolbarsMenu->setTitle("&Docks && Toolbars");
         ui->menu_View->insertMenu(ui->actionStatusbar, docsToolbarsMenu);
     });
-    connect(ui->menu_View, &QMenu::aboutToHide, [this]()
+    connect(ui->menu_View, &QMenu::aboutToHide, this, [this]()
     {
+        if (!docsToolbarsMenu) return;
         ui->menu_View->removeAction(docsToolbarsMenu->menuAction());
+        docsToolbarsMenu->deleteLater();
         docsToolbarsMenu = nullptr;
     });
 
@@ -168,12 +170,16 @@ MainWindow::MainWindow(QWidget *parent) :
             });
         }
     });
-    connect(ui->menuTabs, &QMenu::aboutToHide, [this]()
+    connect(ui->menuTabs, &QMenu::aboutToHide, this, [this]()
     {
         int index = ui->menuTabs->actions().indexOf(tabsMenuSeparator);
         assert(index >= 0);
         while (ui->menuTabs->actions().size() > index)
-            ui->menuTabs->removeAction(ui->menuTabs->actions().back());
+        {
+            QAction* action = ui->menuTabs->actions().back();
+            ui->menuTabs->removeAction(action);
+            action->deleteLater();
+        }
         tabsMenuSeparator = nullptr;
     });
 
