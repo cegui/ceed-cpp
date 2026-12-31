@@ -1,6 +1,5 @@
 #include "src/ui/CEGUIWidget.h"
 #include "src/ui/CEGUIGraphicsScene.h"
-#include "src/cegui/CEGUIManager.h"
 #include "ui_CEGUIWidget.h"
 #include "src/Application.h"
 #include <qlineedit.h>
@@ -156,11 +155,6 @@ void CEGUIWidget::on_btnSwapResolution_clicked()
 {
     if (auto scene = getScene())
         setResolution(static_cast<int>(scene->getContextHeight()), static_cast<int>(scene->getContextWidth()));
-}
-
-void CEGUIWidget::on_debugInfoButton_clicked()
-{
-    CEGUIManager::Instance().showDebugInfo();
 }
 
 void CEGUIWidget::on_btnHelp_toggled(bool checked)

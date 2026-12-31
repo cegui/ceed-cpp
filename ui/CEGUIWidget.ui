@@ -154,23 +154,6 @@
        </widget>
       </item>
       <item>
-       <widget class="QToolButton" name="debugInfoButton">
-        <property name="toolTip">
-         <string>CEGUI debug information</string>
-        </property>
-        <property name="text">
-         <string/>
-        </property>
-        <property name="icon">
-         <iconset resource="../data/Resources.qrc">
-          <normaloff>:/icons/cegui/debug_info.png</normaloff>:/icons/cegui/debug_info.png</iconset>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
        <widget class="QToolButton" name="btnHelp">
         <property name="toolTip">
          <string>Show help overlay</string>
