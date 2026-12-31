@@ -69,7 +69,7 @@ void CEGUIGraphicsView::injectInput(bool inject)
 // We override this and draw CEGUI instead of the whole background.
 // This method uses a FBO to implement zooming, scrolling around, etc...
 // FBOs are therefore required by CEED and it won't run without a GPU that supports them.
-void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF& rect)
+void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF&)
 {
     auto painterType = painter->paintEngine()->type();
     if (painterType != QPaintEngine::OpenGL && painterType != QPaintEngine::OpenGL2)
@@ -84,6 +84,8 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF& rect)
     const int contextWidth = static_cast<int>(ceguiScene->getContextWidth());
     const int contextHeight = static_cast<int>(ceguiScene->getContextHeight());
     QRect viewportRect(0, 0, contextWidth, contextHeight);
+    // Not rounded (so that CEGUI stays aligned with the selection outlines when zoomed)
+    const QRectF target = painter->deviceTransform().mapRect(QRectF(viewportRect));
     painter->setPen(Qt::transparent);
     painter->setBrush(checkerboardBrush);
     painter->drawRect(viewportRect);
@@ -108,14 +110,15 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF& rect)
     gl->glEnable(GL_BLEND);
     gl->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     const qreal dpr = viewport()->devicePixelRatioF();
-    gl->glViewport(0, 0, qRound(viewport()->width() * dpr), qRound(viewport()->height() * dpr));
+    const QRect deviceViewport(0, 0, qRound(viewport()->width() * dpr), qRound(viewport()->height() * dpr));
+    gl->glViewport(0, 0, deviceViewport.width(), deviceViewport.height());
 
     if (QOpenGLFramebufferObject* fbo = ceguiScene->getOffscreenBuffer())
     {
         if (!blitter->isCreated()) blitter->create();
         blitter->bind();
-        const QMatrix4x4 target = QOpenGLTextureBlitter::targetTransform(viewportRect, rect.toRect());
-        blitter->blit(fbo->texture(), target, QOpenGLTextureBlitter::OriginBottomLeft);
+        const QMatrix4x4 targetTransform = QOpenGLTextureBlitter::targetTransform(target, deviceViewport);
+        blitter->blit(fbo->texture(), targetTransform, QOpenGLTextureBlitter::OriginBottomLeft);
         blitter->release();
     }
 
