@@ -29,7 +29,7 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
     wheelZoomEnabled = true;
     middleButtonDragScrollEnabled = true;
 
-    setScene(new QGraphicsScene());
+    setScene(new QGraphicsScene(this));
 
     setFocusPolicy(Qt::ClickFocus);
     setFrameStyle(QFrame::NoFrame);

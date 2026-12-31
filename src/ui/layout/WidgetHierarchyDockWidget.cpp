@@ -12,7 +12,9 @@ WidgetHierarchyDockWidget::WidgetHierarchyDockWidget(LayoutVisualMode& visualMod
     , _visualMode(visualMode) // Parent may change so we store the mode pointer explicitly
 {
     ui->setupUi(this);
-    ui->treeView->setModel(new WidgetHierarchyTreeModel(visualMode));
+    auto model = new WidgetHierarchyTreeModel(visualMode);
+    model->setParent(this);
+    ui->treeView->setModel(model);
 }
 
 WidgetHierarchyDockWidget::~WidgetHierarchyDockWidget()

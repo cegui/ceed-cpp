@@ -19,7 +19,7 @@ LayoutPreviewerMode::LayoutPreviewerMode(LayoutEditor& editor, QWidget* parent)
 
     ceguiWidget = new CEGUIWidget(this);
     layout->addWidget(ceguiWidget);
-    ceguiWidget->setScene(new CEGUIGraphicsScene());
+    ceguiWidget->setScene(new CEGUIGraphicsScene(ceguiWidget));
     ceguiWidget->setViewFeatures(false, false, true, false);
     ceguiWidget->setInputEnabled(true);
 }
