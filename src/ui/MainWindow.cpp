@@ -448,7 +448,22 @@ void MainWindow::updateProjectDependentUI(CEGUIProject* newProject)
     ui->actionReloadResources->setEnabled(isProjectLoaded);
 }
 
-bool MainWindow::confirmProjectClosing(bool onlyModified)
+// Asks before another project replaces the loaded one.
+// Skips modified projects because confirmProjectClosing() asks to save or discard them.
+bool MainWindow::confirmProjectReplacing()
+{
+    auto project = CEGUIManager::Instance().getCurrentProject();
+    if (!project || project->isModified()) return true;
+
+    return QMessageBox::question(this,
+                                 "Another project already opened!",
+                                 "Before opening a project, you should close the one currently opened. "
+                                 "Do you want to close the project \"" + project->getName() + "\"?",
+                                 QMessageBox::Yes | QMessageBox::Cancel,
+                                 QMessageBox::Cancel) == QMessageBox::Yes;
+}
+
+bool MainWindow::confirmProjectClosing()
 {
     if (auto project = CEGUIManager::Instance().getCurrentProject())
     {
@@ -467,19 +482,6 @@ bool MainWindow::confirmProjectClosing(bool onlyModified)
             else if (result != QMessageBox::Discard)
                 return false;
         }
-        else
-        {
-            if (onlyModified) return true;
-
-            auto result = QMessageBox::question(this,
-                                  "Another project already opened!",
-                                  "Before opening a project, you must close the one currently opened. "
-                                  "Do you want to close currently opened project?",
-                                  QMessageBox::Yes | QMessageBox::Cancel,
-                                  QMessageBox::Cancel);
-
-            if (result != QMessageBox::Yes) return false;
-        }
     }
 
     return true;
@@ -489,11 +491,7 @@ void MainWindow::loadProject(const QString& path)
 {
     if (path.isEmpty()) return;
 
-    if (CEGUIManager::Instance().isProjectLoaded())
-    {
-        updateProjectDependentUI(nullptr);
-        CEGUIManager::Instance().unloadProject();
-    }
+    if (!on_actionCloseProject_triggered()) return;
 
     CEGUIManager::Instance().loadProject(path);
     auto currProject = CEGUIManager::Instance().getCurrentProject();
@@ -528,14 +526,13 @@ void MainWindow::loadProject(const QString& path)
 
 void MainWindow::on_actionNewProject_triggered()
 {
-    if (!confirmProjectClosing(false)) return;
+    if (!confirmProjectReplacing()) return;
 
     NewProjectDialog newProjectDialog;
     if (newProjectDialog.exec() != QDialog::Accepted) return;
 
     // The dialog was accepted, close any open project
-    updateProjectDependentUI(nullptr);
-    CEGUIManager::Instance().unloadProject();
+    if (!on_actionCloseProject_triggered()) return;
 
     // Create a new project
     auto newProject = CEGUIManager::Instance().createProject(newProjectDialog.getFilePath(), newProjectDialog.isCreateResourceDirsSelected());
@@ -551,7 +548,7 @@ void MainWindow::on_actionNewProject_triggered()
 
 void MainWindow::on_actionOpenProject_triggered()
 {
-    if (!confirmProjectClosing(false)) return;
+    if (!confirmProjectReplacing()) return;
 
     auto fileName = QFileDialog::getOpenFileName(this,
                                                 "Open existing project file",
@@ -1039,7 +1036,7 @@ void MainWindow::openRecentProject(const QString& path)
 {
     if (QFileInfo(path).exists())
     {
-        if (confirmProjectClosing(false))
+        if (confirmProjectReplacing())
             loadProject(path);
     }
     else
@@ -1291,7 +1288,7 @@ bool MainWindow::on_actionCloseProject_triggered()
     auto currProject = CEGUIManager::Instance().getCurrentProject();
     if (!currProject) return true;
 
-    if (!confirmProjectClosing(true)) return false;
+    if (!confirmProjectClosing()) return false;
 
     // Remember opened tabs before exit, to restore on project reload
     if (!currProject->uuid.isNull())
@@ -1322,6 +1319,9 @@ bool MainWindow::on_actionCloseProject_triggered()
         if (!openedTabs.isEmpty())
             settings->setValue(key + "/tabs", openedTabs);
     }
+
+    // Keep the project open if the user cancels closing a file with unsaved changes
+    if (!closeAllTabsRequiringProject()) return false;
 
     updateProjectDependentUI(nullptr);
     CEGUIManager::Instance().unloadProject();

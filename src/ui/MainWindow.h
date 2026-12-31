@@ -134,7 +134,8 @@ private:
     void setupToolbar(QToolBar* toolBar);
 
     void updateProjectDependentUI(CEGUIProject* newProject);
-    bool confirmProjectClosing(bool onlyModified);
+    bool confirmProjectReplacing();
+    bool confirmProjectClosing();
 
     void openNewEditor(EditorFactoryBase* factory);
     EditorBasePtr createEditorForFile(const QString& absolutePath);

@@ -181,6 +181,10 @@ void CEGUIManager::loadProject(const QString& filePath)
         return;
     }
 
+    // Save a newly generated UUID once so per-project state can be restored on later launches
+    if (currentProject->isModified())
+        currentProject->save();
+
     syncProjectToCEGUIInstance();
 }
 
