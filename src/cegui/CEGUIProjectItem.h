@@ -28,6 +28,7 @@ public:
     static Type getItemType(const QModelIndex& index);
     static bool isFile(const QModelIndex& index);
     static bool isFolder(const QModelIndex& index);
+    static QIcon getFileIcon(const QString& path);
 
     CEGUIProjectItem(CEGUIProject* project);
     virtual ~CEGUIProjectItem() override;

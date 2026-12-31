@@ -17,6 +17,43 @@ bool CEGUIProjectItem::isFolder(const QModelIndex& index)
     return getItemType(index) == Type::Folder;
 }
 
+QIcon CEGUIProjectItem::getFileIcon(const QString& path)
+{
+    QString fileType = "unknown";
+    QString extension = QFileInfo(path).suffix().toLower();
+
+    if (extension == "font")
+        fileType = "font";
+    else if (extension == "layout")
+        fileType = "layout";
+    else if (extension == "imageset")
+        fileType = "imageset";
+    else if (extension == "anim")
+        fileType = "animation";
+    else if (extension == "scheme")
+        fileType = "scheme";
+    else if (extension == "looknfeel")
+        fileType = "looknfeel";
+    else if (extension == "py")
+        fileType = "python_script";
+    else if (extension == "lua")
+        fileType = "lua_script";
+    else if (extension == "xml")
+        fileType = "xml";
+    else if (extension == "txt")
+        fileType = "text";
+    else if (extension == "png" ||
+             extension == "jpg" ||
+             extension == "jpeg" ||
+             extension == "tga" ||
+             extension == "dds")
+    {
+        fileType = "bitmap";
+    }
+
+    return QIcon(":/icons/project_items/" + fileType + ".png");
+}
+
 CEGUIProjectItem::CEGUIProjectItem(CEGUIProject* project)
     : _project(project)
 {
@@ -124,43 +161,8 @@ void CEGUIProjectItem::setPath(const QString& path)
     {
         case Type::File:
         {
-            QFileInfo pathInfo(path);
-            setText(pathInfo.fileName());
-
-            QString fileType = "unknown";
-            QString extension = pathInfo.completeSuffix();
-
-            if (extension == "font")
-                fileType = "font";
-            else if (extension == "layout")
-                fileType = "layout";
-            else if (extension == "imageset")
-                fileType = "imageset";
-            else if (extension == "anim")
-                fileType = "animation";
-            else if (extension == "scheme")
-                fileType = "scheme";
-            else if (extension == "looknfeel")
-                fileType = "looknfeel";
-            else if (extension == "py")
-                fileType = "python_script";
-            else if (extension == "lua")
-                fileType = "lua_script";
-            else if (extension == "xml")
-                fileType = "xml";
-            else if (extension == "txt")
-                fileType = "text";
-            else if (extension == "png" ||
-                     extension == "jpg" ||
-                     extension == "jpeg" ||
-                     extension == "tga" ||
-                     extension == "dds")
-            {
-                fileType = "bitmap";
-            }
-
-            setIcon(QIcon(":/icons/project_items/" + fileType + ".png"));
-
+            setText(QFileInfo(path).fileName());
+            setIcon(getFileIcon(path));
             break;
         }
         case Type::Folder:

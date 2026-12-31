@@ -91,6 +91,10 @@ MainWindow::MainWindow(QWidget *parent) :
     projectManager = new ProjectManager(this);
     //projectManager->setVisible(false);
     connect(projectManager, &ProjectManager::itemOpenRequested, this, &MainWindow::openEditorTab);
+    projectManager->setFileOpenCheck([this](const QString& path)
+    {
+        return std::any_of(activeEditors.begin(), activeEditors.end(), [&path](const EditorBasePtr& editor) { return QFileInfo(editor->getFilePath()) == QFileInfo(path); });
+    });
     addDockWidget(Qt::DockWidgetArea::LeftDockWidgetArea, projectManager);
 
     fsBrowser = new FileSystemBrowser(this);
@@ -603,6 +607,7 @@ void MainWindow::on_actionProjectSettings_triggered()
     {
         dialog.apply(*CEGUIManager::Instance().getCurrentProject());
         CEGUIManager::Instance().syncProjectToCEGUIInstance();
+        projectManager->rescan();
     }
 }
 

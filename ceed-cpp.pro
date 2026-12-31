@@ -234,7 +234,6 @@ HEADERS += \
 FORMS += \
     ui/CEGUIDebugInfo.ui \
     ui/MainWindow.ui \
-    ui/ProjectManager.ui \
     ui/CEGUIWidget.ui \
     ui/dialogs/NewProjectDialog.ui \
     ui/dialogs/ProjectSettingsDialog.ui \

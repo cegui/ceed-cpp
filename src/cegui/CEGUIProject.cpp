@@ -71,8 +71,6 @@ bool CEGUIProject::loadFromFile(const QString& fileName)
     xmlSchemasPath = QDir::cleanPath(xmlRoot.attribute("xmlSchemasPath", "./xml_schemas"));
     //???animations?
 
-    //!!!TODO: scan & add files from project directories!
-    // New project created in an existing folder structure must auto-add files.
     auto xmlItem = xmlRoot.firstChildElement("Items").firstChildElement("Item");
     while (!xmlItem.isNull())
     {
