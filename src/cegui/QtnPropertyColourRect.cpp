@@ -4,6 +4,7 @@
 #include "QtnProperty/Delegates/PropertyDelegateFactory.h"
 #include <CEGUI/PropertyHelper.h>
 #include <qlineedit.h>
+#include "src/cegui/QtnCompoundLineEditHandler.h"
 
 QtnPropertyColourRectBase::QtnPropertyColourRectBase(QObject* parent)
     : ParentClass(parent)
@@ -71,7 +72,9 @@ void QtnPropertyDelegateColourRect::Register(QtnPropertyDelegateFactory& factory
 
 QWidget* QtnPropertyDelegateColourRect::createValueEditorImpl(QWidget* parent, const QRect& rect, QtnInplaceInfo* inplaceInfo)
 {
-    return createValueEditorLineEdit(parent, rect, true, inplaceInfo);
+    auto lineEdit = createValueEditorLineEdit(parent, rect, false, inplaceInfo);
+    new QtnCompoundLineEditHandler(this, *lineEdit); // Owned by lineEdit
+    return lineEdit;
 }
 
 bool QtnPropertyDelegateColourRect::propertyValueToStrImpl(QString& strValue) const

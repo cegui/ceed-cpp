@@ -125,6 +125,7 @@ SOURCES += \
 
 HEADERS += \
     src/cegui/CEGUIUtils.h \
+    src/cegui/QtnCompoundLineEditHandler.h \
     src/cegui/QtnProperty2DRotation.h \
     src/cegui/QtnPropertyColour.h \
     src/cegui/QtnPropertyColourRect.h \

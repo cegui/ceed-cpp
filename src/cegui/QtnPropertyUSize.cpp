@@ -3,6 +3,7 @@
 #include "QtnProperty/Delegates/PropertyDelegateFactory.h"
 #include <CEGUI/PropertyHelper.h>
 #include "qlineedit.h"
+#include "src/cegui/QtnCompoundLineEditHandler.h"
 
 QtnPropertyUSizeBase::QtnPropertyUSizeBase(QObject* parent)
     : ParentClass(parent)
@@ -56,7 +57,9 @@ void QtnPropertyDelegateUSize::Register(QtnPropertyDelegateFactory& factory)
 
 QWidget* QtnPropertyDelegateUSize::createValueEditorImpl(QWidget* parent, const QRect& rect, QtnInplaceInfo* inplaceInfo)
 {
-    return createValueEditorLineEdit(parent, rect, true, inplaceInfo);
+    auto lineEdit = createValueEditorLineEdit(parent, rect, false, inplaceInfo);
+    new QtnCompoundLineEditHandler(this, *lineEdit); // Owned by lineEdit
+    return lineEdit;
 }
 
 bool QtnPropertyDelegateUSize::propertyValueToStrImpl(QString& strValue) const
