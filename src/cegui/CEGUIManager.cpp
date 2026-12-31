@@ -813,8 +813,11 @@ void CEGUIManager::initializePreviewWidgetSpecific(CEGUI::Window* widgetInstance
         if (widgetInstance->isPropertyPresent("VertScrollbar"))
             widgetInstance->setProperty("VertScrollbar", "true");
 
+        if (widgetInstance->isPropertyPresent("WordWrap"))
+            widgetInstance->setProperty("WordWrap", "true");
+
         if (widgetInstance->isPropertyPresent("HorzFormatting"))
-            widgetInstance->setProperty("HorzFormatting", "WordWrapLeftAligned");
+            widgetInstance->setProperty("HorzFormatting", "LeftAligned");
 
         if (widgetType.endsWith("CaptionedStaticText"))
             widgetInstance->setProperty("Text", "Caption");

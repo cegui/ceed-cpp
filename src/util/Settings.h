@@ -36,7 +36,7 @@ public:
 
     void sort(bool deep = true);
 
-    void markRequiresRestart(bool requires = true) { _changesRequireRestart = requires; }
+    void markRequiresRestart(bool requiresRestart = true) { _changesRequireRestart = requiresRestart; }
     bool changesRequireRestart() const { return _changesRequireRestart; }
 
 protected:
