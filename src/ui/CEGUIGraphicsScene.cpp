@@ -5,6 +5,7 @@
 #include <CEGUI/RendererModules/OpenGL/RendererBase.h>
 #include <CEGUI/RendererModules/OpenGL/ViewportTarget.h>
 #include <CEGUI/System.h>
+#include <CEGUI/Renderer.h>
 #include <CEGUI/GUIContext.h>
 #include <CEGUI/FontManager.h>
 #include <CEGUI/Logger.h>
@@ -55,6 +56,10 @@ CEGUIGraphicsScene::CEGUIGraphicsScene(QObject* parent, float width, float heigh
     auto renderTarget = new CEGUI::OpenGLViewportTarget(*renderer, CEGUI::Rectf(0.f, 0.f, contextWidth, contextHeight));
     ceguiContext = &CEGUI::System::getSingleton().createGUIContext(*renderTarget);
 
+    CEGUIManager::Instance().makeOpenGLContextCurrent();
+    syncCEGUIDisplaySize();
+    CEGUIManager::Instance().doneOpenGLContextCurrent();
+
     // Finish the pending scene update now, because Qt 6 asserts if it is still pending in a hidden view
     QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
 }
@@ -89,15 +94,34 @@ void CEGUIGraphicsScene::setCEGUIDisplaySize(float width, float height)
     const qreal qHeight = static_cast<qreal>(height);
     setSceneRect(QRectF(-padding, -padding, qWidth + 2.0 * padding, qHeight + 2.0 * padding));
 
-    CEGUI::Sizef newSize(contextWidth, contextHeight);
-    CEGUI::System::getSingleton().notifyDisplaySizeChanged(newSize);
-
     auto& renderTarget = ceguiContext->getRenderTarget();
     auto area = renderTarget.getArea();
-    area.setSize(newSize);
+    area.setSize(CEGUI::Sizef(contextWidth, contextHeight));
     renderTarget.setArea(area);
 
+    CEGUIManager::Instance().makeOpenGLContextCurrent();
+    syncCEGUIDisplaySize();
+    CEGUIManager::Instance().doneOpenGLContextCurrent();
+
     update();
+}
+
+// Scales auto-scaled images and fonts for the resolution of this scene.
+// CEGUI has one display size for all scenes (so another scene may have changed it)
+void CEGUIGraphicsScene::syncCEGUIDisplaySize()
+{
+    auto& system = CEGUI::System::getSingleton();
+    const CEGUI::Sizef size(contextWidth, contextHeight);
+    if (system.getRenderer()->getDisplaySize() == size) return;
+
+    try
+    {
+        system.notifyDisplaySizeChanged(size);
+    }
+    catch (const std::exception& e)
+    {
+        reportRenderingError(e.what(), _lastRenderingError);
+    }
 }
 
 // Renders CEGUI context to texture using FBO. All shared contexts can then access FBO texture.
@@ -241,6 +265,7 @@ void CEGUIGraphicsScene::drawCEGUIContextInternal()
 
     CEGUIManager::Instance().ensureCEGUIInitialized();
     CEGUIManager::Instance().makeOpenGLContextCurrent();
+    syncCEGUIDisplaySize();
 
     // FBO is not per-view at least for now because we render only one CEGUI view at a time anyway
     const int w = static_cast<int>(contextWidth);

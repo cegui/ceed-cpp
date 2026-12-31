@@ -39,6 +39,7 @@ protected:
     virtual void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
     void drawCEGUIContextInternal();
+    void syncCEGUIDisplaySize();
     void reportRenderingError(const QString& message, QString& lastError);
 
     CEGUI::GUIContext* ceguiContext = nullptr;
