@@ -52,6 +52,7 @@ protected:
     QString _template = "%1";
     bool _ignoreNextMouseRelease = false;
     bool _acceptValueOnFocusOut = true;
+    bool _editing = false;
 };
 
 #endif // NUMERICVALUEITEM_H

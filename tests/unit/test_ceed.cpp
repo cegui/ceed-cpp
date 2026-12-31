@@ -286,13 +286,15 @@ private slots:
 
         QSignalSpy spy(item, &NumericValueItem::valueChanged);
 
-        // Return accepts the edited value
+        // Return accepts the edited value and restores template formatting
         scene.setFocusItem(item);
-        item->setPlainText("42.5");
+        QCOMPARE(item->toPlainText(), QString("25"));
+        item->setPlainText("100");
         QKeyEvent returnPress(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
         QApplication::sendEvent(&scene, &returnPress);
         QCOMPARE(spy.count(), 1);
-        QCOMPARE(spy.takeFirst().at(0).toDouble(), 42.5);
+        QCOMPARE(spy.takeFirst().at(0).toDouble(), 100.0);
+        QCOMPARE(item->toPlainText(), QString("100.00%"));
 
         // Keypad Enter also accepts the edited value
         scene.setFocusItem(item);

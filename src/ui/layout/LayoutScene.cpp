@@ -1311,6 +1311,11 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
 
     // Snap to siblings (before limiting to ensure that limits are respected)
 
+    bool hasSnappedAnchorX = false;
+    bool hasSnappedAnchorY = false;
+    float snappedAnchorX = 0.f;
+    float snappedAnchorY = 0.f;
+
     //???snap corners too? if yes, remove this condition and implement!
     if (item == _anchorMinX || item == _anchorMaxX || item == _anchorMinY || item == _anchorMaxY)
     {
@@ -1339,9 +1344,17 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
                 else if (std::abs(anchorPos.x() - siblingRect.right()) <= snapDistance)
                     anchorPos.rx() = siblingRect.right();
                 else if (!isSelf && std::abs(anchorPos.x() - siblingAnchorsRect.left()) <= snapDistance)
+                {
                     anchorPos.rx() = siblingAnchorsRect.left();
+                    snappedAnchorX = siblingManipulator->getAnchorMinX();
+                    hasSnappedAnchorX = true;
+                }
                 else if (!isSelf && std::abs(anchorPos.x() - siblingAnchorsRect.right()) <= snapDistance)
+                {
                     anchorPos.rx() = siblingAnchorsRect.right();
+                    snappedAnchorX = siblingManipulator->getAnchorMaxX();
+                    hasSnappedAnchorX = true;
+                }
                 else continue;
 
                 newPos = anchorPos;
@@ -1356,9 +1369,17 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
                 else if (std::abs(anchorPos.y() - siblingRect.bottom()) <= snapDistance)
                     anchorPos.ry() = siblingRect.bottom();
                 else if (!isSelf && std::abs(anchorPos.y() - siblingAnchorsRect.top()) <= snapDistance)
+                {
                     anchorPos.ry() = siblingAnchorsRect.top();
+                    snappedAnchorY = siblingManipulator->getAnchorMinY();
+                    hasSnappedAnchorY = true;
+                }
                 else if (!isSelf && std::abs(anchorPos.y() - siblingAnchorsRect.bottom()) <= snapDistance)
+                {
                     anchorPos.ry() = siblingAnchorsRect.bottom();
+                    snappedAnchorY = siblingManipulator->getAnchorMaxY();
+                    hasSnappedAnchorY = true;
+                }
                 else continue;
 
                 newPos = anchorPos;
@@ -1389,10 +1410,12 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
     // Do constraining and dependent moving
 
     const QPointF newAnchor = _anchorTarget->scenePixelToAnchor(newPos);
+    const float targetAnchorX = hasSnappedAnchorX ? snappedAnchorX : static_cast<float>(newAnchor.x());
+    const float targetAnchorY = hasSnappedAnchorY ? snappedAnchorY : static_cast<float>(newAnchor.y());
 
     if (item == _anchorMinX || item == _anchorMinXMinY || item == _anchorMinXMaxY)
     {
-        minX = static_cast<float>(newAnchor.x());
+        minX = targetAnchorX;
         if (maxX < minX)
         {
             if (moveOpposite || !_anchorMaxX->isVisible()) maxX = minX;
@@ -1405,7 +1428,7 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
     }
     else if (item == _anchorMaxX || item == _anchorMaxXMinY || item == _anchorMaxXMaxY)
     {
-        maxX = static_cast<float>(newAnchor.x());
+        maxX = targetAnchorX;
         if (maxX < minX)
         {
             if (moveOpposite || !_anchorMinX->isVisible()) minX = maxX;
@@ -1419,7 +1442,7 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
 
     if (item == _anchorMinY || item == _anchorMinXMinY || item == _anchorMaxXMinY)
     {
-        minY = static_cast<float>(newAnchor.y());
+        minY = targetAnchorY;
         if (maxY < minY)
         {
             if (moveOpposite || !_anchorMaxY->isVisible()) maxY = minY;
@@ -1432,7 +1455,7 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
     }
     else if (item == _anchorMaxY || item == _anchorMinXMaxY || item == _anchorMaxXMaxY)
     {
-        maxY = static_cast<float>(newAnchor.y());
+        maxY = targetAnchorY;
         if (maxY < minY)
         {
             if (moveOpposite || !_anchorMinY->isVisible()) minY = maxY;

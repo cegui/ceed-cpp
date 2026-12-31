@@ -67,9 +67,10 @@ void NumericValueItem::onTextChanged()
 
 void NumericValueItem::updateText()
 {
-    const bool focused = hasFocus();
-    const QString tpl = focused ? "%1" : _template;
-    setPlainText(tpl.arg(_value, 0, 'f', focused ? -1 : _precision));
+    if (_editing)
+        setPlainText(QString::number(_value, 'g', 6));
+    else
+        setPlainText(_template.arg(_value, 0, 'f', _precision));
 }
 
 // qFuzzyCompare doesn't work with doubles when one of them may be 0.0
@@ -144,6 +145,7 @@ void NumericValueItem::focusInEvent(QFocusEvent* event)
 {
     QGraphicsTextItem::focusInEvent(event);
 
+    _editing = true;
     updateText();
 
     _toolTipMsg = toolTip();
@@ -167,6 +169,7 @@ void NumericValueItem::focusOutEvent(QFocusEvent* event)
 {
     disconnect(document(), &QTextDocument::contentsChange, this, &NumericValueItem::onTextChanged);
 
+    _editing = false;
     QGraphicsTextItem::focusOutEvent(event);
 
     if (_acceptValueOnFocusOut) acceptNewValue();

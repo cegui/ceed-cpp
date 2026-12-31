@@ -426,15 +426,12 @@ void CEGUIManipulator::setAnchors(float minX, float maxX, float minY, float maxY
 
     // Min X
     {
-        float deltaMinX = minX - getAnchorMinX();
+        const float deltaMinX = minX - getAnchorMinX();
         if (preserveEffectiveSize)
         {
             float pixelDelta = deltaMinX * baseSize.d_width;
             if (useIntegersForAbsoluteResize())
-            {
                 pixelDelta = std::round(pixelDelta);
-                deltaMinX = qFuzzyIsNull(baseSize.d_width) ? 0.f : pixelDelta / baseSize.d_width;
-            }
             deltaPos.d_x.d_offset -= pixelDelta;
             deltaSize.d_width.d_offset += pixelDelta;
         }
@@ -444,15 +441,12 @@ void CEGUIManipulator::setAnchors(float minX, float maxX, float minY, float maxY
 
     // Min Y
     {
-        float deltaMinY = minY - getAnchorMinY();
+        const float deltaMinY = minY - getAnchorMinY();
         if (preserveEffectiveSize)
         {
             float pixelDelta = deltaMinY * baseSize.d_height;
             if (useIntegersForAbsoluteResize())
-            {
                 pixelDelta = std::round(pixelDelta);
-                deltaMinY = qFuzzyIsNull(baseSize.d_height) ? 0.f : pixelDelta / baseSize.d_height;
-            }
             deltaPos.d_y.d_offset -= pixelDelta;
             deltaSize.d_height.d_offset += pixelDelta;
         }
@@ -462,15 +456,12 @@ void CEGUIManipulator::setAnchors(float minX, float maxX, float minY, float maxY
 
     // Max X
     {
-        float deltaMaxX = maxX - getAnchorMaxX();
+        const float deltaMaxX = maxX - getAnchorMaxX();
         if (preserveEffectiveSize)
         {
             float pixelDelta = deltaMaxX * baseSize.d_width;
             if (useIntegersForAbsoluteResize())
-            {
                 pixelDelta = std::round(pixelDelta);
-                deltaMaxX = qFuzzyIsNull(baseSize.d_width) ? 0.f : pixelDelta / baseSize.d_width;
-            }
             deltaSize.d_width.d_offset -= pixelDelta;
         }
         deltaSize.d_width.d_scale += deltaMaxX;
@@ -478,15 +469,12 @@ void CEGUIManipulator::setAnchors(float minX, float maxX, float minY, float maxY
 
     // Max Y
     {
-        float deltaMaxY = maxY - getAnchorMaxY();
+        const float deltaMaxY = maxY - getAnchorMaxY();
         if (preserveEffectiveSize)
         {
             float pixelDelta = deltaMaxY * baseSize.d_height;
             if (useIntegersForAbsoluteResize())
-            {
                 pixelDelta = std::round(pixelDelta);
-                deltaMaxY = qFuzzyIsNull(baseSize.d_height) ? 0.f : pixelDelta / baseSize.d_height;
-            }
             deltaSize.d_height.d_offset -= pixelDelta;
         }
         deltaSize.d_height.d_scale += deltaMaxY;
@@ -494,7 +482,22 @@ void CEGUIManipulator::setAnchors(float minX, float maxX, float minY, float maxY
 
     adjustPositionDeltaOnResize(deltaPos, deltaSize);
 
-    CEGUIUtils::setWidgetArea(_widget, _widget->getPosition() + deltaPos, _widget->getSize() + deltaSize);
+    CEGUI::UVector2 newPos = _widget->getPosition() + deltaPos;
+    CEGUI::USize newSize = _widget->getSize() + deltaSize;
+
+    // Assigns exact scales for default alignments so float cancellation cannot drift anchors like 1.0
+    if (_widget->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Left)
+    {
+        newPos.d_x.d_scale = minX;
+        newSize.d_width.d_scale = maxX - minX;
+    }
+    if (_widget->getVerticalAlignment() == CEGUI::VerticalAlignment::Top)
+    {
+        newPos.d_y.d_scale = minY;
+        newSize.d_height.d_scale = maxY - minY;
+    }
+
+    CEGUIUtils::setWidgetArea(_widget, newPos, newSize);
 
     updateFromWidget();
     updatePropertiesFromWidget({"Size", "Position", "Area"});
