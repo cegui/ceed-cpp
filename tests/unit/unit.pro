@@ -9,7 +9,7 @@ CONFIG -= app_bundle
 
 DEFINES += QT_DEPRECATED_WARNINGS
 
-INCLUDEPATH += ../.. ../../3rdParty/QtnProperty
+INCLUDEPATH += $$PWD/../.. $$PWD/../../3rdParty/QtnProperty
 
 SOURCES += \
     test_ceed.cpp \
