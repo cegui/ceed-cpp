@@ -1,6 +1,9 @@
 #include "src/ui/ResizableRectItem.h"
 #include "src/ui/ResizingHandle.h"
+#include <qapplication.h>
 #include <qcursor.h>
+#include <qgraphicssceneevent.h>
+#include <qline.h>
 #include <qpen.h>
 #include <cmath>
 
@@ -403,4 +406,32 @@ void ResizableRectItem::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
     _mouseOver = false;
     setPen(getNormalPen());
     QGraphicsRectItem::hoverLeaveEvent(event);
+}
+
+void ResizableRectItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
+{
+    // Delays moving until the cursor clears startDragDistance() when clicking to select
+    _dragThresholdPending = (event->button() == Qt::LeftButton && !isSelected());
+    _pressScreenPos = event->screenPos();
+    QGraphicsRectItem::mousePressEvent(event);
+}
+
+void ResizableRectItem::mouseMoveEvent(QGraphicsSceneMouseEvent* event)
+{
+    if (_dragThresholdPending)
+    {
+        if (QLineF(event->screenPos(), _pressScreenPos).length() < QApplication::startDragDistance())
+        {
+            event->accept();
+            return;
+        }
+        _dragThresholdPending = false;
+    }
+    QGraphicsRectItem::mouseMoveEvent(event);
+}
+
+void ResizableRectItem::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
+{
+    _dragThresholdPending = false;
+    QGraphicsRectItem::mouseReleaseEvent(event);
 }

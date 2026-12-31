@@ -63,6 +63,9 @@ protected:
     virtual QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
     virtual void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
     virtual void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
+    virtual void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
+    virtual void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
+    virtual void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
 
     ResizingHandle* topEdgeHandle = nullptr;
     ResizingHandle* bottomEdgeHandle = nullptr;
@@ -83,11 +86,13 @@ protected:
     QPointF _moveStartPos;
     QPointF _resizeStartPos;
     QRectF _resizeStartRect;
+    QPoint _pressScreenPos;
 
     bool _mouseOver = false;
     bool _moveInProgress = false;
     bool _resizeInProgress = false;
     bool _ignoreGeometryChanges = false;
+    bool _dragThresholdPending = false;
 };
 
 #endif // RESIZABLERECTITEM_H

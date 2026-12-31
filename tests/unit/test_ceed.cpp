@@ -396,6 +396,37 @@ private slots:
         QCOMPARE(item->getRightHandle()->transform().m22(), 1.0);
     }
 
+    void resizableRectItemDragThresholdOnSelect()
+    {
+        QGraphicsScene scene(0.0, 0.0, 800.0, 600.0);
+        QGraphicsView view(&scene);
+        view.resize(800, 600);
+        view.show();
+
+        auto item = new TrackingResizableRect();
+        item->setFlags(item->flags() | QGraphicsItem::ItemIsSelectable | QGraphicsItem::ItemIsMovable);
+        item->setPos(100.0, 100.0);
+        item->setRect(0.0, 0.0, 100.0, 80.0);
+        scene.addItem(item);
+        item->endMoving();
+        item->moveStarts = 0;
+
+        // Small jitter during selection click should select without moving the item
+        const QPoint startView = view.mapFromScene(150.0, 140.0);
+        QTest::mousePress(view.viewport(), Qt::LeftButton, Qt::NoModifier, startView);
+        QVERIFY(item->isSelected());
+        QTest::mouseMove(view.viewport(), startView + QPoint(2, 1));
+        QCOMPARE(item->pos(), QPointF(100.0, 100.0));
+        QCOMPARE(item->moveStarts, 0);
+
+        // Exceeding startDragDistance() begins moving the item
+        const int drag = QApplication::startDragDistance() + 10;
+        QTest::mouseMove(view.viewport(), startView + QPoint(drag, 0));
+        QTest::mouseRelease(view.viewport(), Qt::LeftButton, Qt::NoModifier, startView + QPoint(drag, 0));
+        QVERIFY(item->pos().x() > 100.0);
+        QVERIFY(item->moveStarts >= 1);
+    }
+
     void startPageLoadedProjectAndRecentLists()
     {
         QTemporaryDir dir;
