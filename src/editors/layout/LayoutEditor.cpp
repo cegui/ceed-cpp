@@ -451,6 +451,10 @@ void LayoutEditor::createActions(Application& app)
                        "This allows you to easily press a shortcut and immediately search through properties without having to reach for a mouse.",
                        QIcon(":/icons/actions/search.png"), QKeySequence(QKeySequence::Find));
 
+    app.registerAction("layout", "show_code", "Show &Code Beside the Layout",
+                       "Shows the XML code of the layout next to it. The code follows all changes, edit it in the Code mode.",
+                       QIcon(":/icons/layout_editing/split_code.png"), QKeySequence(), true);
+
     app.registerAction("layout", "zoom_fit", "Zoom to Fit &Window",
                        "Shows the whole layout.",
                        QIcon(":/icons/actions/view_fullscreen.png"), QKeySequence(Qt::CTRL | Qt::Key_0));

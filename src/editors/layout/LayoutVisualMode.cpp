@@ -4,6 +4,7 @@
 #include "src/cegui/CEGUIUtils.h"
 #include "src/ui/CEGUIWidget.h"
 #include "src/ui/CEGUIGraphicsView.h"
+#include "src/ui/layout/LayoutCodePreview.h"
 #include "src/ui/layout/LayoutScene.h"
 #include "src/ui/layout/PropertyPanel.h"
 #include "src/ui/layout/LayoutManipulator.h"
@@ -19,6 +20,7 @@
 #include <CEGUI/widgets/TabControl.h>
 #include <CEGUI/widgets/ScrollablePane.h>
 #include <qboxlayout.h>
+#include <qsplitter.h>
 #include <qtoolbar.h>
 #include <qmimedata.h>
 #include <qdatetime.h>
@@ -50,8 +52,16 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     scene->ensureDefaultFontExists();
 
     ceguiWidget = new CEGUIWidget(this);
+    codePreview = new LayoutCodePreview(*this);
+
+    auto splitter = new QSplitter(this);
+    splitter->setChildrenCollapsible(false);
+    splitter->addWidget(ceguiWidget);
+    splitter->addWidget(codePreview);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 2);
     layout->addWidget(createToolbar());
-    layout->addWidget(ceguiWidget, 1);
+    layout->addWidget(splitter, 1);
     ceguiWidget->setScene(scene);
     ceguiWidget->setViewFeatures(true, true, continuousRendering, true);
 
@@ -75,9 +85,13 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     actionMoveForward = app->getAction("layout/move_forward_in_parent_list");
 
     actionFocusFilterBox = app->getAction("layout/focus_property_inspector_filter_box");
+    actionShowCode = app->getAction("layout/show_code");
     actionZoomFit = app->getAction("layout/zoom_fit");
     actionZoomSelection = app->getAction("layout/zoom_selection");
 
+    codePreview->setVisible(actionShowCode->isChecked());
+    connect(actionShowCode, &QAction::toggled, codePreview, &QWidget::setVisible);
+    splitter->setSizes({ 600, 400 });
     connect(scene, &QGraphicsScene::changed, this, &LayoutVisualMode::updateSelectionInfo);
 
     scene->setupContextMenu();
@@ -106,7 +120,7 @@ QToolBar* LayoutVisualMode::createToolbar()
     for (const char* id : { "align_hleft", "align_hcentre", "align_hright", "", "align_vtop", "align_vcentre", "align_vbottom", "",
                             "snap_grid", "absolute_mode", "abs_integers_mode", "", "normalise_position", "normalise_size",
                             "round_position", "round_size", "", "move_backward_in_parent_list", "move_forward_in_parent_list", "",
-                            "show_anchors", "show_lc_handles" })
+                            "show_anchors", "show_lc_handles", "", "show_code" })
     {
         if (*id)
             toolBar->addAction(app->getAction(QString("layout/") + id));
@@ -265,6 +279,7 @@ void LayoutVisualMode::rebuildEditorMenu(QMenu* editorMenu)
     editorMenu->addAction(actionMoveForward);
     editorMenu->addSeparator();
     editorMenu->addAction(actionFocusFilterBox);
+    editorMenu->addAction(actionShowCode);
     editorMenu->addAction(actionZoomFit);
     editorMenu->addAction(actionZoomSelection);
 }

@@ -121,6 +121,7 @@ SOURCES += \
     src/editors/layout/LayoutVisualMode.cpp \
     src/ui/layout/WidgetHierarchyTreeView.cpp \
     src/ui/layout/LayoutManipulator.cpp \
+    src/ui/layout/LayoutCodePreview.cpp \
     src/ui/layout/LayoutScene.cpp \
     src/ui/layout/PropertyPanel.cpp \
     src/ui/layout/WidgetHierarchyTreeModel.cpp \
@@ -228,6 +229,7 @@ HEADERS += \
     src/editors/layout/LayoutVisualMode.h \
     src/ui/layout/WidgetHierarchyTreeView.h \
     src/ui/layout/LayoutManipulator.h \
+    src/ui/layout/LayoutCodePreview.h \
     src/ui/layout/LayoutScene.h \
     src/ui/layout/PropertyPanel.h \
     src/ui/layout/WidgetHierarchyTreeModel.h \

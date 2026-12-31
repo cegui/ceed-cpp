@@ -18,6 +18,7 @@ class CEGUIWidget;
 class CEGUIGraphicsView;
 class CreateWidgetDockWidget;
 class WidgetHierarchyDockWidget;
+class LayoutCodePreview;
 class QDockWidget;
 class QToolBar;
 class QMenu;
@@ -80,6 +81,7 @@ protected:
 
     LayoutScene* scene = nullptr;
     CEGUIWidget* ceguiWidget = nullptr;
+    LayoutCodePreview* codePreview = nullptr;
     CreateWidgetDockWidget* createWidgetDockWidget = nullptr;
     WidgetHierarchyDockWidget* hierarchyDockWidget = nullptr;
 
@@ -102,6 +104,7 @@ protected:
     QAction* actionAbsoluteIntegerMode = nullptr;
     QAction* actionSnapGrid = nullptr;
     QAction* actionFocusFilterBox = nullptr;
+    QAction* actionShowCode = nullptr;
     QAction* actionZoomFit = nullptr;
     QAction* actionZoomSelection = nullptr;
 };
