@@ -1277,8 +1277,7 @@ void CEGUIManipulator::createPropertySet()
             }
             else
             {
-                // TODO: some properties may want multiline support, add them to the condition
-                const bool multiline = false;
+                const bool multiline = (propName == "Text" || propName == "TooltipText");
                 prop->setDelegateAttribute(qtnMultiLineEditAttr(), multiline);
             }
         }
