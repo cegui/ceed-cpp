@@ -181,10 +181,11 @@ void NumericValueItem::keyPressEvent(QKeyEvent* event)
     switch (event->key())
     {
         case Qt::Key_Escape:
+        case Qt::Key_Return:
         case Qt::Key_Enter:
         {
             event->accept();
-            _acceptValueOnFocusOut = (event->key() == Qt::Key_Enter);
+            _acceptValueOnFocusOut = (event->key() != Qt::Key_Escape);
             clearFocus();
             return;
         }
@@ -198,6 +199,7 @@ void NumericValueItem::keyReleaseEvent(QKeyEvent* event)
     switch (event->key())
     {
         case Qt::Key_Escape:
+        case Qt::Key_Return:
         case Qt::Key_Enter:
         {
             event->accept();
@@ -206,6 +208,28 @@ void NumericValueItem::keyReleaseEvent(QKeyEvent* event)
     }
 
     QGraphicsTextItem::keyReleaseEvent(event);
+}
+
+void NumericValueItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton)
+    {
+        // Keep the initial select-all and prevent QGraphicsTextItem from starting a blocking text drag
+        if (_ignoreNextMouseRelease)
+        {
+            event->accept();
+            return;
+        }
+
+        auto cursor = textCursor();
+        if (cursor.hasSelection())
+        {
+            cursor.clearSelection();
+            setTextCursor(cursor);
+        }
+    }
+
+    QGraphicsTextItem::mousePressEvent(event);
 }
 
 void NumericValueItem::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
