@@ -322,8 +322,18 @@ bool LayoutManipulator::renameWidget(QString& newName)
 {
     if (newName == getWidgetName()) return true;
 
+    if (_widget->isAutoWindow())
+    {
+        QMessageBox msgBox;
+        msgBox.setText("The name was not changed because the parent widget needs this internal widget.");
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.exec();
+        return false;
+    }
+
     // Validate the new name, cancel if invalid
     newName = CEGUIUtils::getValidWidgetName(newName);
+    if (newName == getWidgetName()) return true;
     if (newName.isEmpty())
     {
         QMessageBox msgBox;

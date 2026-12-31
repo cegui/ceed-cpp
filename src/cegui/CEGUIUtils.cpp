@@ -32,7 +32,13 @@ CEGUI::String qStringToString(const QString& str)
 // the supplied name is invalid and can't be converted to a valid name (an empty string for example).
 QString getValidWidgetName(const QString& name)
 {
-    return name.trimmed().replace("/", "_");
+    QString result = name.trimmed();
+    for (QChar& ch : result)
+    {
+        if (ch == '/' || ch.unicode() < 0x20 || ch.unicode() == 0x7f)
+            ch = '_';
+    }
+    return result;
 }
 
 QString getUniqueChildWidgetName(const CEGUI::Window& parent, const QString& baseName)

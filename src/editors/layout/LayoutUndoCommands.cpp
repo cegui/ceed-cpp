@@ -15,6 +15,14 @@
 #include <qtimer.h>
 #include <qiodevice.h>
 
+static LayoutManipulator* findManipulator(LayoutVisualMode& visualMode, const QString& path)
+{
+    auto manipulator = visualMode.getScene()->getManipulatorByPath(path);
+    if (!manipulator)
+        qWarning("Layout undo: widget '%s' not found", qPrintable(path));
+    return manipulator;
+}
+
 static LayoutManipulator* CreateManipulatorFromDataStream(LayoutVisualMode& visualMode, LayoutManipulator* parent,
                                                           QDataStream& stream, size_t index = std::numeric_limits<size_t>().max())
 {
@@ -111,8 +119,8 @@ void LayoutMoveCommand::undo()
 
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
-        assert(manipulator);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         manipulator->getWidget()->setPosition(rec.oldPos);
         manipulator->updateFromWidget(false, true);
 
@@ -127,8 +135,8 @@ void LayoutMoveCommand::redo()
 {
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
-        assert(manipulator);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         manipulator->getWidget()->setPosition(rec.newPos);
         manipulator->updateFromWidget(false, true);
 
@@ -191,8 +199,8 @@ void LayoutResizeCommand::undo()
 
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
-        assert(manipulator);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         CEGUIUtils::setWidgetArea(manipulator->getWidget(), rec.oldPos, rec.oldSize);
         manipulator->updateFromWidget(false, true);
 
@@ -207,8 +215,8 @@ void LayoutResizeCommand::redo()
 {
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
-        assert(manipulator);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         CEGUIUtils::setWidgetArea(manipulator->getWidget(), rec.newPos, rec.newSize);
         manipulator->updateFromWidget(false, true);
 
@@ -300,7 +308,12 @@ void LayoutDeleteCommand::undo()
     for (auto& rec : _records)
     {
         const int sepPos = rec.path.lastIndexOf('/');
-        LayoutManipulator* parent = (sepPos < 0) ? nullptr : _visualMode.getScene()->getManipulatorByPath(rec.path.left(sepPos));
+        LayoutManipulator* parent = nullptr;
+        if (sepPos >= 0)
+        {
+            parent = findManipulator(_visualMode, rec.path.left(sepPos));
+            if (!parent) continue;
+        }
 
         QDataStream stream(&rec.data, QIODevice::ReadOnly);
         CreateManipulatorFromDataStream(_visualMode, parent, stream, rec.indexInParent);
@@ -361,8 +374,8 @@ void LayoutCreateCommand::generateName()
         _name = (sepPos < 0) ? _type : _type.mid(sepPos + 1);
         if (!_parentPath.isEmpty())
         {
-            LayoutManipulator* parent = _visualMode.getScene()->getManipulatorByPath(_parentPath);
-            _name = CEGUIUtils::getUniqueChildWidgetName(*parent->getWidget(), _name);
+            if (LayoutManipulator* parent = findManipulator(_visualMode, _parentPath))
+                _name = CEGUIUtils::getUniqueChildWidgetName(*parent->getWidget(), _name);
         }
     }
 }
@@ -380,6 +393,17 @@ void LayoutCreateCommand::redo()
     // Most of (but not all) widgets require a font to be rendered properly
     _visualMode.getScene()->ensureDefaultFontExists();
 
+    LayoutManipulator* parent = nullptr;
+    if (!_parentPath.isEmpty())
+    {
+        parent = findManipulator(_visualMode, _parentPath);
+        if (!parent)
+        {
+            QUndoCommand::redo();
+            return;
+        }
+    }
+
     CEGUI::Window* widget = CEGUI::WindowManager::getSingleton().createWindow(
                 CEGUIUtils::qStringToString(_type), CEGUIUtils::qStringToString(_name));
 
@@ -387,9 +411,6 @@ void LayoutCreateCommand::redo()
     widget->setMaxSize(CEGUI::USize(CEGUI::UDim(0.f, 0.f), CEGUI::UDim(0.f, 0.f)));
 
     _grids.save(_visualMode, _parentPath);
-
-    LayoutManipulator* parent = _parentPath.isEmpty() ? nullptr :
-                _visualMode.getScene()->getManipulatorByPath(_parentPath);
 
     // Setup position and size of the new widget
     if (_type == "DefaultWindow" && !parent)
@@ -492,7 +513,8 @@ void LayoutPropertyEditCommand::undo()
 
     for (const auto& path : _surfaceEnabled)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(path);
+        auto manipulator = findManipulator(_visualMode, path);
+        if (!manipulator) continue;
         CEGUIUtils::setWidgetProperty(manipulator->getWidget(), "AutoRenderingSurface", "false");
         manipulator->updatePropertiesFromWidget({"AutoRenderingSurface"});
     }
@@ -510,8 +532,9 @@ void LayoutPropertyEditCommand::redo()
 
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
-        const bool hadSurface = !manipulator || manipulator->getWidget()->isUsingAutoRenderingSurface();
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
+        const bool hadSurface = manipulator->getWidget()->isUsingAutoRenderingSurface();
         setProperty(rec.path, rec.newValue, properties);
         if (isRotation && !hadSurface && manipulator->getWidget()->isUsingAutoRenderingSurface())
             _surfaceEnabled.insert(rec.path);
@@ -585,9 +608,7 @@ bool LayoutPropertyEditCommand::mergeWith(const QUndoCommand* other)
 
 void LayoutPropertyEditCommand::setProperty(const QString& widgetPath, const CEGUI::String& value, const QStringList& propertiesToUpdate)
 {
-    auto manipulator = _visualMode.getScene()->getManipulatorByPath(widgetPath);
-    assert(manipulator);
-
+    auto manipulator = findManipulator(_visualMode, widgetPath);
     if (!manipulator) return;
 
     const CEGUI::String oldValue = manipulator->getWidget()->getProperty(_propertyName);
@@ -675,7 +696,8 @@ void LayoutHorizontalAlignCommand::undo()
 
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         manipulator->getWidget()->setHorizontalAlignment(rec.oldAlignment);
         manipulator->updateFromWidget();
 
@@ -687,7 +709,8 @@ void LayoutHorizontalAlignCommand::redo()
 {
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         manipulator->getWidget()->setHorizontalAlignment(_newAlignment);
         manipulator->updateFromWidget();
 
@@ -747,7 +770,8 @@ void LayoutVerticalAlignCommand::undo()
 
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         manipulator->getWidget()->setVerticalAlignment(rec.oldAlignment);
         manipulator->updateFromWidget();
 
@@ -759,7 +783,8 @@ void LayoutVerticalAlignCommand::redo()
 {
     for (const auto& rec : _records)
     {
-        auto manipulator = _visualMode.getScene()->getManipulatorByPath(rec.path);
+        auto manipulator = findManipulator(_visualMode, rec.path);
+        if (!manipulator) continue;
         manipulator->getWidget()->setVerticalAlignment(_newAlignment);
         manipulator->updateFromWidget();
 
@@ -872,9 +897,10 @@ void LayoutMoveInHierarchyCommand::undo()
     for (auto it = _records.rbegin(); it != _records.rend(); ++it)
     {
         const auto& rec = *it;
-        auto widgetManipulator = _visualMode.getScene()->getManipulatorByPath(_newParentPath + '/' + rec.newName);
+        auto widgetManipulator = findManipulator(_visualMode, _newParentPath + '/' + rec.newName);
+        auto oldParentManipulator = findManipulator(_visualMode, rec.oldParentPath);
+        if (!widgetManipulator || !oldParentManipulator) continue;
         auto newParentManipulator = dynamic_cast<LayoutManipulator*>(widgetManipulator->parentItem());
-        auto oldParentManipulator = _visualMode.getScene()->getManipulatorByPath(rec.oldParentPath);
 
         // Remove it from the current CEGUI parent widget
         if (oldParentManipulator != newParentManipulator)
@@ -928,9 +954,10 @@ void LayoutMoveInHierarchyCommand::redo()
 
     for (const auto& rec : _records)
     {
-        auto widgetManipulator = _visualMode.getScene()->getManipulatorByPath(rec.oldParentPath + '/' + rec.oldName);
+        auto widgetManipulator = findManipulator(_visualMode, rec.oldParentPath + '/' + rec.oldName);
+        auto newParentManipulator = findManipulator(_visualMode, _newParentPath);
+        if (!widgetManipulator || !newParentManipulator) continue;
         auto oldParentManipulator = dynamic_cast<LayoutManipulator*>(widgetManipulator->parentItem());
-        auto newParentManipulator = _visualMode.getScene()->getManipulatorByPath(_newParentPath);
 
         // Remove it from the current CEGUI parent widget
         if (oldParentManipulator != newParentManipulator)
@@ -962,7 +989,7 @@ void LayoutMoveInHierarchyCommand::redo()
 
         // Update widget and its previous parent (the second is mostly for the layout container case)
         widgetManipulator->updateFromWidget(true, true);
-        oldParentManipulator->updateFromWidget(true, true);
+        if (oldParentManipulator) oldParentManipulator->updateFromWidget(true, true);
     }
 
     _visualMode.getHierarchyDockWidget()->refresh();
@@ -998,7 +1025,16 @@ void LayoutPasteCommand::undo()
 void LayoutPasteCommand::redo()
 {
     LayoutScene* scene = _visualMode.getScene();
-    auto target = scene->getManipulatorByPath(_targetPath);
+    LayoutManipulator* target = nullptr;
+    if (!_targetPath.isEmpty())
+    {
+        target = findManipulator(_visualMode, _targetPath);
+        if (!target)
+        {
+            QUndoCommand::redo();
+            return;
+        }
+    }
     _grids.save(_visualMode, _targetPath);
 
     scene->clearSelection();
@@ -1067,7 +1103,8 @@ void LayoutDuplicateCommand::redo()
 
     for (auto& rec : _records)
     {
-        auto parentManipulator = _visualMode.getScene()->getManipulatorByPath(rec.parentPath);
+        auto parentManipulator = findManipulator(_visualMode, rec.parentPath);
+        if (!parentManipulator) continue;
         _grids.save(_visualMode, rec.parentPath);
 
         QDataStream stream(&rec.data, QIODevice::ReadOnly);
@@ -1108,7 +1145,8 @@ void LayoutRenameCommand::undo()
     QUndoCommand::undo();
 
     const QString fullPath = _parentPath.isEmpty() ? _newName : _parentPath + '/' + _newName;
-    auto manipulator = _visualMode.getScene()->getManipulatorByPath(fullPath);
+    auto manipulator = findManipulator(_visualMode, fullPath);
+    if (!manipulator) return;
     manipulator->getWidget()->setName(CEGUIUtils::qStringToString(_oldName));
     manipulator->updatePropertiesFromWidget({"Name"});
 }
@@ -1116,9 +1154,12 @@ void LayoutRenameCommand::undo()
 void LayoutRenameCommand::redo()
 {
     const QString fullPath = _parentPath.isEmpty() ? _oldName : _parentPath + '/' + _oldName;
-    auto manipulator = _visualMode.getScene()->getManipulatorByPath(fullPath);
-    manipulator->getWidget()->setName(CEGUIUtils::qStringToString(_newName));
-    manipulator->updatePropertiesFromWidget({"Name"});
+    auto manipulator = findManipulator(_visualMode, fullPath);
+    if (manipulator)
+    {
+        manipulator->getWidget()->setName(CEGUIUtils::qStringToString(_newName));
+        manipulator->updatePropertiesFromWidget({"Name"});
+    }
 
     QUndoCommand::redo();
 }
@@ -1135,7 +1176,8 @@ MoveInParentWidgetListCommand::MoveInParentWidgetListCommand(LayoutVisualMode& v
 
 void MoveInParentWidgetListCommand::moveWidget(const QString& path, int step)
 {
-    auto manipulator = _visualMode.getScene()->getManipulatorByPath(path);
+    auto manipulator = findManipulator(_visualMode, path);
+    if (!manipulator) return;
     auto parentManipulator = static_cast<LayoutManipulator*>(manipulator->parentItem());
     auto widget = manipulator->getWidget();
 
