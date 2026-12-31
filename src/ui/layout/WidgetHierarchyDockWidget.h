@@ -11,6 +11,7 @@ class WidgetHierarchyDockWidget;
 
 class LayoutManipulator;
 class LayoutVisualMode;
+class QLineEdit;
 class QTreeView;
 
 class WidgetHierarchyDockWidget : public QDockWidget
@@ -42,7 +43,10 @@ private:
 
     virtual void keyReleaseEvent(QKeyEvent* event) override;
 
+    void applyFilter();
+
     Ui::WidgetHierarchyDockWidget *ui;
+    QLineEdit* _filterEdit = nullptr;
 
     LayoutVisualMode& _visualMode;
     bool _ignoreSelectionChanges = false;

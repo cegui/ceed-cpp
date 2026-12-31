@@ -1,5 +1,6 @@
 #include "src/ui/layout/WidgetHierarchyItem.h"
 #include "src/ui/layout/LayoutManipulator.h"
+#include "src/ui/layout/WidgetTypes.h"
 #include <CEGUI/Window.h>
 
 WidgetHierarchyItem::WidgetHierarchyItem(LayoutManipulator* manipulator)
@@ -8,7 +9,7 @@ WidgetHierarchyItem::WidgetHierarchyItem(LayoutManipulator* manipulator)
 {
     if (manipulator)
     {
-        setToolTip(manipulator->getWidgetName() + " (" + manipulator->getWidgetType() + ")");
+        setIcon(WidgetTypes::getIcon(manipulator->getWidgetType()));
 
         // Interlink them so we can react on selection changes
         manipulator->setTreeItem(this);
@@ -18,7 +19,7 @@ WidgetHierarchyItem::WidgetHierarchyItem(LayoutManipulator* manipulator)
     refreshOrderingData(false, false);
 
     setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable |
-             Qt::ItemIsDropEnabled | Qt::ItemIsDragEnabled | Qt::ItemIsUserCheckable);
+             Qt::ItemIsDropEnabled | Qt::ItemIsDragEnabled);
 
     setData(Qt::Unchecked, Qt::CheckStateRole);
 }
@@ -56,6 +57,7 @@ void WidgetHierarchyItem::refreshPathData(bool recursive)
     if (!_manipulator) return;
 
     setText(_manipulator->getWidgetName());
+    setToolTip(_manipulator->getWidgetName() + " (" + _manipulator->getWidgetType() + ")");
     setData(_manipulator->getWidgetPath(), Qt::UserRole);
 
     if (recursive)

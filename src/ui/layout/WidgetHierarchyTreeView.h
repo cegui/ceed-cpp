@@ -6,6 +6,7 @@
 // The actual widget hierarchy tree widget - what a horrible name
 
 class LayoutManipulator;
+class WidgetHierarchyDockWidget;
 
 class WidgetHierarchyTreeView : public QTreeView
 {
@@ -27,10 +28,16 @@ public slots:
 
 protected:
 
+    friend class WidgetHierarchyDelegate;
+
     LayoutManipulator* getManipulatorFromIndex(const QModelIndex& index) const;
+    WidgetHierarchyDockWidget* getDockWidget() const;
 
     virtual void selectionChanged(const QItemSelection& selected, const QItemSelection& deselected) override;
     virtual void contextMenuEvent(QContextMenuEvent* event) override;
+    virtual void mousePressEvent(QMouseEvent* event) override;
+    virtual void mouseDoubleClickEvent(QMouseEvent* event) override;
+    bool clickStateIcon(const QMouseEvent& event);
 
     QMenu* contextMenu = nullptr;
     QAction* actionCopyWidgetPath = nullptr;

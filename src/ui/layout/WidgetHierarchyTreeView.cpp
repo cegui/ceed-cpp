@@ -13,8 +13,11 @@
 #include "qstandarditemmodel.h"
 #include "qclipboard.h"
 #include <qproxystyle.h>
+#include <qstyleditemdelegate.h>
 #include <qstylefactory.h>
 #include <qpainter.h>
+#include <qtooltip.h>
+#include <CEGUI/Window.h>
 #include <set>
 
 class DropIndicatorStyle : public QProxyStyle
@@ -51,6 +54,61 @@ public:
     }
 };
 
+// Draws an eye and a lock at the right side of each row
+class WidgetHierarchyDelegate : public QStyledItemDelegate
+{
+public:
+
+    WidgetHierarchyDelegate(WidgetHierarchyTreeView& view) : QStyledItemDelegate(&view), _view(view) {}
+
+    static QRect getLockRect(const QRect& row) { return QRect(row.right() - 20, row.top() + (row.height() - 16) / 2, 16, 16); }
+    static QRect getEyeRect(const QRect& row) { return getLockRect(row).translated(-20, 0); }
+
+    virtual void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        // Draws the row background and elides the label to leave space for the eye and lock icons
+        QStyleOptionViewItem background(option);
+        initStyleOption(&background, index);
+        background.features &= ~QStyleOptionViewItem::HasCheckIndicator;
+        background.text = option.fontMetrics.elidedText(background.text, Qt::ElideRight, getEyeRect(option.rect).left() - option.rect.left() - 28);
+        _view.style()->drawControl(QStyle::CE_ItemViewItem, &background, painter, &_view);
+
+        const LayoutManipulator* manipulator = _view.getManipulatorFromIndex(index);
+        if (!manipulator) return;
+
+        // Draws visible/unlocked icons only on hover to reduce visual noise
+        const bool isHovered = option.state & QStyle::State_MouseOver;
+        const bool isVisible = manipulator->getWidget()->isVisible();
+        const bool isLocked = (index.data(Qt::CheckStateRole) == Qt::Checked);
+        const auto mode = (option.state & QStyle::State_Selected) ? QIcon::Selected : QIcon::Normal;
+        if (isHovered || !isVisible)
+            QIcon(isVisible ? ":/icons/layout_editing/eye.png" : ":/icons/layout_editing/eye_off.png").paint(painter, getEyeRect(option.rect), Qt::AlignCenter, mode);
+        if (isHovered || isLocked)
+            QIcon(isLocked ? ":/icons/layout_editing/manipulator_locked.png" : ":/icons/layout_editing/manipulator_unlocked.png").paint(painter, getLockRect(option.rect), Qt::AlignCenter, mode);
+    }
+
+    virtual QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        const QSize size = QStyledItemDelegate::sizeHint(option, index);
+        return QSize(size.width(), std::max(size.height(), 22));
+    }
+
+    virtual bool helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option, const QModelIndex& index) override
+    {
+        if (event->type() == QEvent::ToolTip && getEyeRect(option.rect).contains(event->pos()))
+            QToolTip::showText(event->globalPos(), "Visible: shows or hides the widget, also in the game", view);
+        else if (event->type() == QEvent::ToolTip && getLockRect(option.rect).contains(event->pos()))
+            QToolTip::showText(event->globalPos(), "Locked: the widget can't be moved or resized in the editor", view);
+        else
+            return QStyledItemDelegate::helpEvent(event, view, option, index);
+        return true;
+    }
+
+protected:
+
+    WidgetHierarchyTreeView& _view;
+};
+
 WidgetHierarchyTreeView::WidgetHierarchyTreeView(QWidget* parent)
     : QTreeView(parent)
 {
@@ -58,6 +116,42 @@ WidgetHierarchyTreeView::WidgetHierarchyTreeView(QWidget* parent)
     auto dropStyle = new DropIndicatorStyle(QStyleFactory::create("Fusion"));
     dropStyle->setParent(this);
     setStyle(dropStyle);
+
+    setItemDelegate(new WidgetHierarchyDelegate(*this));
+    setMouseTracking(true);
+}
+
+// Toggles the eye or the lock at the mouse position
+bool WidgetHierarchyTreeView::clickStateIcon(const QMouseEvent& event)
+{
+    if (event.button() != Qt::LeftButton) return false;
+
+    const QModelIndex index = indexAt(event.pos());
+    LayoutManipulator* manipulator = index.isValid() ? getManipulatorFromIndex(index) : nullptr;
+    if (!manipulator) return false;
+
+    if (WidgetHierarchyDelegate::getEyeRect(visualRect(index)).contains(event.pos()))
+        getDockWidget()->getVisualMode().getScene()->toggleWidgetVisible(manipulator);
+    else if (WidgetHierarchyDelegate::getLockRect(visualRect(index)).contains(event.pos()))
+        static_cast<WidgetHierarchyItem*>(static_cast<QStandardItemModel*>(model())->itemFromIndex(index))->setLocked(index.data(Qt::CheckStateRole) != Qt::Checked);
+    else
+        return false;
+    return true;
+}
+
+void WidgetHierarchyTreeView::mousePressEvent(QMouseEvent* event)
+{
+    if (!clickStateIcon(*event)) QTreeView::mousePressEvent(event);
+}
+
+void WidgetHierarchyTreeView::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    if (!clickStateIcon(*event)) QTreeView::mouseDoubleClickEvent(event);
+}
+
+WidgetHierarchyDockWidget* WidgetHierarchyTreeView::getDockWidget() const
+{
+    return static_cast<WidgetHierarchyDockWidget*>(parentWidget()->parentWidget());
 }
 
 void WidgetHierarchyTreeView::setupContextMenu()
@@ -151,16 +245,15 @@ void WidgetHierarchyTreeView::setSelectedWidgetsLocked(bool locked, bool recursi
     auto selection = selectedIndexes();
     if (selection.empty()) return;
 
-    auto widget = dynamic_cast<WidgetHierarchyDockWidget*>(parentWidget()->parentWidget());
-    auto scene = widget ? widget->getVisualMode().getScene() : nullptr;
-    if (scene) scene->beginBatchSelection();
+    auto scene = getDockWidget()->getVisualMode().getScene();
+    scene->beginBatchSelection();
     for (const auto& index : selection)
     {
         auto item = static_cast<WidgetHierarchyItem*>(static_cast<QStandardItemModel*>(model())->itemFromIndex(index));
         if (item->getManipulator())
             item->setLocked(locked, recursive);
     }
-    if (scene) scene->endBatchSelection();
+    scene->endBatchSelection();
 }
 
 LayoutManipulator* WidgetHierarchyTreeView::getManipulatorFromIndex(const QModelIndex& index) const
@@ -173,7 +266,7 @@ LayoutManipulator* WidgetHierarchyTreeView::getManipulatorFromIndex(const QModel
     QString manipulatorPath = widgetItem->data(Qt::UserRole).toString();
     if (manipulatorPath.isEmpty()) return nullptr;
 
-    WidgetHierarchyDockWidget* widget = static_cast<WidgetHierarchyDockWidget*>(parentWidget()->parentWidget());
+    WidgetHierarchyDockWidget* widget = getDockWidget();
     return widget->getVisualMode().getScene()->getManipulatorByPath(manipulatorPath);
 }
 

@@ -42,6 +42,8 @@ public:
     void updatePropertySet(const std::set<LayoutManipulator*>& selectedWidgets);
     void updatePropertyWidgetTitle(const std::set<LayoutManipulator*>& selectedWidgets);
 
+    void toggleWidgetVisible(LayoutManipulator* manipulator);
+
     void alignSelectionHorizontally(CEGUI::HorizontalAlignment alignment);
     void alignSelectionVertically(CEGUI::VerticalAlignment alignment);
     void moveSelectedWidgetsInParentWidgetLists(int delta);

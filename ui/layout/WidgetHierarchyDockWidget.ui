@@ -35,17 +35,6 @@
     </property>
     <item>
      <widget class="WidgetHierarchyTreeView" name="treeView">
-      <property name="styleSheet">
-       <string notr="true">QTreeView::indicator:checked
-{
-	image: url(&quot;icons/layout_editing/manipulator_locked.png&quot;);
-}
-
-QTreeView::indicator:unchecked
-{
-	image: url(&quot;icons/layout_editing/manipulator_unlocked.png&quot;);
-}</string>
-      </property>
       <property name="dragEnabled">
        <bool>true</bool>
       </property>

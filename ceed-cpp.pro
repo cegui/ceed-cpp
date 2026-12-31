@@ -126,6 +126,7 @@ SOURCES += \
     src/ui/layout/WidgetHierarchyDockWidget.cpp \
     src/ui/XMLSyntaxHighlighter.cpp \
     src/ui/layout/WidgetTypeTreeWidget.cpp \
+    src/ui/layout/WidgetTypes.cpp \
     src/ui/layout/CreateWidgetDockWidget.cpp \
     src/ui/layout/WidgetHierarchyItem.cpp
 
@@ -230,6 +231,7 @@ HEADERS += \
     src/ui/layout/WidgetHierarchyDockWidget.h \
     src/ui/XMLSyntaxHighlighter.h \
     src/ui/layout/WidgetTypeTreeWidget.h \
+    src/ui/layout/WidgetTypes.h \
     src/ui/layout/CreateWidgetDockWidget.h \
     src/ui/layout/WidgetHierarchyItem.h
 

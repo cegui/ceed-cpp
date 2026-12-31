@@ -481,6 +481,15 @@ void LayoutScene::updatePropertyWidgetTitle(const std::set<LayoutManipulator*>& 
         propertyDockWidget->setWindowTitle("Properties");
 }
 
+void LayoutScene::toggleWidgetVisible(LayoutManipulator* manipulator)
+{
+    LayoutPropertyEditCommand::Record rec;
+    rec.path = manipulator->getWidgetPath();
+    rec.oldValue = manipulator->getWidget()->getProperty("Visible");
+    rec.newValue = CEGUI::PropertyHelper<bool>::toString(!manipulator->getWidget()->isVisible());
+    _visualMode.getEditor().getUndoStack()->push(new LayoutPropertyEditCommand(_visualMode, { std::move(rec) }, "Visible", 0));
+}
+
 void LayoutScene::normalizePositionOfSelectedWidgets()
 {
     std::set<LayoutManipulator*> selectedWidgets;
