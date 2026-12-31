@@ -210,11 +210,14 @@ bool CEGUIProjectItem::referencesFilePath(const QString& filePath) const
     auto type = getType();
     if (type == Type::File)
     {
-        // Figuring out whether 2 paths lead to the same file is a tricky
-        // business. We will do our best but this might not work in all cases!
-        QFileInfo thisPath(QDir::cleanPath(getAbsolutePath()));
-        QFileInfo otherPath(QDir::cleanPath(filePath));
-        return thisPath == otherPath;
+        const QString cleanThis = QDir::cleanPath(getAbsolutePath());
+        const QString cleanOther = QDir::cleanPath(filePath);
+        if (cleanThis == cleanOther) return true;
+
+        // QFileInfo::operator== treats two non-existent paths as equal on some platforms
+        QFileInfo thisPath(cleanThis);
+        QFileInfo otherPath(cleanOther);
+        return thisPath.exists() && otherPath.exists() && thisPath == otherPath;
     }
     else if (type == Type::Folder)
     {
