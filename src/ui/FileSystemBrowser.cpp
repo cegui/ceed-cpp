@@ -67,11 +67,9 @@ void FileSystemBrowser::contextMenuEvent(QContextMenuEvent* event)
 {
     if (!contextMenu) return;
 
-    const bool hasSelection = !ui->view->selectionModel()->selectedIndexes().empty();
-    actionCopyName->setEnabled(hasSelection);
-    actionCopyRelativePath->setEnabled(hasSelection && CEGUIManager::Instance().isProjectLoaded());
-    actionCopyFullPath->setEnabled(hasSelection);
-    actionOpenContainingFolder->setEnabled(hasSelection);
+    if (ui->view->selectionModel()->selectedIndexes().empty()) return;
+
+    actionCopyRelativePath->setVisible(CEGUIManager::Instance().isProjectLoaded());
 
     contextMenu->exec(event->globalPos());
 }

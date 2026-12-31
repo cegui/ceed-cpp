@@ -85,20 +85,7 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
     focusImageListFilterBoxAction = app->getAction("imageset/focus_image_list_filter_box");
     //app->setActionsEnabled("imageset", false);
 
-    auto mainWindow = app->getMainWindow();
-
     contextMenu = new QMenu(this);
-    contextMenu->addAction(createImageAction);
-    contextMenu->addAction(duplicateSelectedImagesAction);
-    contextMenu->addAction(mainWindow->getActionDeleteSelected());
-    contextMenu->addSeparator();
-    contextMenu->addAction(cycleOverlappingAction);
-    contextMenu->addSeparator();
-    contextMenu->addAction(mainWindow->getActionZoomIn());
-    contextMenu->addAction(mainWindow->getActionZoomOut());
-    contextMenu->addAction(mainWindow->getActionZoomReset());
-    contextMenu->addSeparator();
-    contextMenu->addAction(editOffsetsAction);
 
     initViewHelpText();
 
@@ -506,6 +493,56 @@ void ImagesetVisualMode::slot_toggleEditOffsets(bool enabled)
 
 void ImagesetVisualMode::slot_customContextMenu(QPoint point)
 {
+    std::vector<ImageEntry*> selectedImages;
+    for (QGraphicsItem* item : scene()->selectedItems())
+        if (auto entry = dynamic_cast<ImageEntry*>(item))
+            selectedImages.push_back(entry);
+
+    bool canCycleOverlapping = false;
+    if (selectedImages.size() == 1)
+    {
+        QRectF rect = selectedImages[0]->boundingRect();
+        rect.translate(selectedImages[0]->pos());
+        for (QGraphicsItem* item : scene()->items(rect))
+        {
+            if (item != selectedImages[0] && item->parentItem() == selectedImages[0]->parentItem() && dynamic_cast<ImageEntry*>(item))
+            {
+                canCycleOverlapping = true;
+                break;
+            }
+        }
+    }
+
+    auto* mainWindow = qobject_cast<Application*>(qApp)->getMainWindow();
+    const bool hasSelection = !selectedImages.empty();
+
+    contextMenu->clear();
+    auto addGroup = [this](std::initializer_list<QAction*> actions)
+    {
+        bool addedAny = false;
+        for (QAction* action : actions)
+        {
+            if (!action) continue;
+            if (!addedAny && !contextMenu->isEmpty())
+                contextMenu->addSeparator();
+            contextMenu->addAction(action);
+            addedAny = true;
+        }
+    };
+
+    addGroup({
+        createImageAction,
+        hasSelection ? duplicateSelectedImagesAction : nullptr,
+        hasSelection ? mainWindow->getActionDeleteSelected() : nullptr
+    });
+    addGroup({ canCycleOverlapping ? cycleOverlappingAction : nullptr });
+    addGroup({
+        mainWindow->getActionZoomIn(),
+        mainWindow->getActionZoomOut(),
+        mainWindow->getActionZoomReset()
+    });
+    addGroup({ editOffsetsAction });
+
     contextMenu->exec(mapToGlobal(point));
 }
 

@@ -121,6 +121,7 @@ protected:
 
     AnchorPopupMenu* _anchorPopupMenu = nullptr;
     QMenu* _contextMenu = nullptr;
+    QAction* _actionAnchorPresets = nullptr;
     std::map<QString, std::vector<std::pair<QAction*, std::function<bool()>>>> _widgetActions; // Widget type -> {action + condition}
     QPoint _contextMenuPos;
     LayoutManipulator* _contextMenuWidget = nullptr;

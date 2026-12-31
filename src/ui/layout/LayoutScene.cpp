@@ -23,6 +23,7 @@
 #include <qgraphicssceneevent.h>
 #include <qevent.h>
 #include <qmimedata.h>
+#include <qclipboard.h>
 #include <qtreeview.h>
 #include <qstandarditemmodel.h>
 #include <qmenu.h>
@@ -85,56 +86,20 @@ void LayoutScene::setupContextMenu()
     if (_contextMenu) return;
 
     Application* app = qobject_cast<Application*>(qApp);
-    auto mainWindow = app->getMainWindow();
 
     // Create widget specific actions
 
     _contextMenu = new QMenu(&_visualMode);
     setupActionsForTabControl();
 
-    // Compose the menu
-
-    for (auto& pair : _widgetActions)
-    {
-        for (auto& actionConditon : pair.second)
-        {
-            _contextMenu->addAction(actionConditon.first);
-            actionConditon.first->setVisible(false);
-        }
-    }
-    _contextMenu->addSeparator();
-    _contextMenu->addAction(mainWindow->getActionCut());
-    _contextMenu->addAction(mainWindow->getActionCopy());
-    _contextMenu->addAction(mainWindow->getActionPaste());
-    _contextMenu->addAction(mainWindow->getActionDuplicate());
-    _contextMenu->addAction(app->getAction("layout/copy_widget_path"));
-    _contextMenu->addSeparator();
-    _contextMenu->addAction(app->getAction("layout/lock_widget"));
-    _contextMenu->addAction(app->getAction("layout/unlock_widget"));
-    _contextMenu->addAction(app->getAction("layout/recursively_lock_widget"));
-    _contextMenu->addAction(app->getAction("layout/recursively_unlock_widget"));
-    _contextMenu->addSeparator();
-    _contextMenu->addAction(app->getAction("layout/select_parent"));
-    _contextMenu->addSeparator();
-    _contextMenu->addAction(app->getAction("layout/screenshot"));
-    _contextMenu->addAction(app->getAction("layout/open_screenshot_folder"));
-    _contextMenu->addSeparator();
-
-    auto actionAnchorPresets = new QAction(QIcon(":/icons/anchors/SelfBottom.png"), "Anchor Presets", _contextMenu);
-    _contextMenu->addAction(actionAnchorPresets);
-    connect(actionAnchorPresets, &QAction::triggered, this, [this]() { showAnchorPopupMenu(QCursor::pos()); });
+    _actionAnchorPresets = new QAction(QIcon(":/icons/anchors/SelfBottom.png"), "Anchor Presets", this);
+    connect(_actionAnchorPresets, &QAction::triggered, this, [this]() { showAnchorPopupMenu(QCursor::pos()); });
 
     if (auto actionShowAnchors = app->getAction("layout/show_anchors"))
-    {
-        _contextMenu->addAction(actionShowAnchors);
         connect(actionShowAnchors, &QAction::toggled, this, [this]() { updateAnchorItems(); });
-    }
 
     if (auto actionShowLCHandles = app->getAction("layout/show_lc_handles"))
-    {
-        _contextMenu->addAction(actionShowLCHandles);
         connect(actionShowLCHandles, &QAction::toggled, this, &LayoutScene::showLayoutContainerHandles);
-    }
 }
 
 void LayoutScene::setupActionsForTabControl()
@@ -155,7 +120,7 @@ void LayoutScene::setupActionsForTabControl()
         return !!dynamic_cast<CEGUI::TabButton*>(child);
     };
 
-    if (auto action = new QAction("&Add Tab", _contextMenu))
+    if (auto action = new QAction("&Add Tab", this))
     {
         action->setToolTip("Add a new tab page to the selected TabControl(s)");
         action->setStatusTip("Add a new tab page to the selected TabControl(s)");
@@ -183,7 +148,7 @@ void LayoutScene::setupActionsForTabControl()
         _widgetActions["CEGUI/TabControl"].emplace_back(action, nullptr);
     }
 
-    if (auto action = new QAction("&Remove Tab", _contextMenu))
+    if (auto action = new QAction("&Remove Tab", this))
     {
         action->setToolTip("Remove the tab under the cursor");
         action->setStatusTip("Remove the tab under the cursor");
@@ -205,7 +170,7 @@ void LayoutScene::setupActionsForTabControl()
         _widgetActions["CEGUI/TabControl"].emplace_back(action, conditionTabButtonUnderCursor);
     }
 
-    if (auto action = new QAction("Rename Tab", _contextMenu))
+    if (auto action = new QAction("Rename Tab", this))
     {
         action->setToolTip("Rename the tab under the cursor");
         action->setStatusTip("Rename the tab under the cursor");
@@ -233,7 +198,7 @@ void LayoutScene::setupActionsForTabControl()
         _widgetActions["CEGUI/TabControl"].emplace_back(action, conditionTabButtonUnderCursor);
     }
 
-    if (auto action = new QAction("Goto Prev Tab", _contextMenu))
+    if (auto action = new QAction("Goto Prev Tab", this))
     {
         action->setToolTip("Switch to the previous tab in the current TabControl");
         action->setStatusTip("Switch to the previous tab in the current TabControl");
@@ -255,7 +220,7 @@ void LayoutScene::setupActionsForTabControl()
         _widgetActions["CEGUI/TabControl"].emplace_back(action, conditionTabControlWithMultipleTabs);
     }
 
-    if (auto action = new QAction("Goto Next Tab", _contextMenu))
+    if (auto action = new QAction("Goto Next Tab", this))
     {
         action->setToolTip("Switch to the next tab in the current TabControl");
         action->setStatusTip("Switch to the next tab in the current TabControl");
@@ -277,7 +242,7 @@ void LayoutScene::setupActionsForTabControl()
         _widgetActions["CEGUI/TabControl"].emplace_back(action, conditionTabControlWithMultipleTabs);
     }
 
-    if (auto action = new QAction("Switch to This Tab", _contextMenu))
+    if (auto action = new QAction("Switch to This Tab", this))
     {
         action->setToolTip("Switch to the tab under the cursor");
         action->setStatusTip("Switch to the tab under the cursor");
@@ -1970,21 +1935,114 @@ void LayoutScene::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
         }
     }
 
-    // Prepare widget specific actions
-    if (auto app = qobject_cast<Application*>(qApp))
-        app->getAction("layout/copy_widget_path")->setEnabled(!selectedItems().isEmpty());
+    // Collect selection state to show only applicable actions
+    std::set<LayoutManipulator*> selectedWidgets;
+    collectSelectedWidgets(selectedWidgets);
 
-    const QString currWidgetType = _contextMenuWidget ? _contextMenuWidget->getWidgetFactoryType() : "";
-    for (auto& pair : _widgetActions)
+    const bool hasSelection = !selectedWidgets.empty();
+    bool hasRootSelected = false;
+    bool canLock = false;
+    bool canUnlock = false;
+    bool canLockRecursively = false;
+    bool canUnlockRecursively = false;
+
+    std::function<void(const QStandardItem*)> collectDescendants = [&](const QStandardItem* parent)
     {
-        const bool visible = (pair.first == currWidgetType);
-        for (auto& actionCondition : pair.second)
-            actionCondition.first->setVisible(visible && (!actionCondition.second || actionCondition.second()));
+        for (int row = 0; row < parent->rowCount(); ++row)
+        {
+            const auto* child = static_cast<const WidgetHierarchyItem*>(parent->child(row));
+            if (child->getManipulator())
+            {
+                if (child->data(Qt::CheckStateRole) == Qt::Checked)
+                    canUnlockRecursively = true;
+                else
+                    canLockRecursively = true;
+            }
+            if (canLockRecursively && canUnlockRecursively) return;
+            collectDescendants(child);
+            if (canLockRecursively && canUnlockRecursively) return;
+        }
+    };
+
+    for (LayoutManipulator* manipulator : selectedWidgets)
+    {
+        if (!manipulator->parentItem())
+            hasRootSelected = true;
+
+        if (const auto* item = manipulator->getTreeItem())
+        {
+            if (item->data(Qt::CheckStateRole) == Qt::Checked)
+                canUnlock = true;
+            else
+                canLock = true;
+            collectDescendants(item);
+        }
     }
 
+    const bool canDuplicate = hasSelection && !hasRootSelected;
+    const bool canSelectParent = hasSelection && dynamic_cast<LayoutManipulator*>((*selectedWidgets.begin())->parentItem()) != nullptr;
+
+    const QMimeData* mimeData = QApplication::clipboard()->mimeData();
+    const bool hasClipboardWidgets = mimeData && mimeData->hasFormat("application/x-ceed-widget-hierarchy-list")
+            && !mimeData->data("application/x-ceed-widget-hierarchy-list").isEmpty();
+    LayoutManipulator* pasteTarget = (selectedWidgets.size() == 1) ? *selectedWidgets.begin() : _rootManipulator;
+    const bool canPaste = hasClipboardWidgets && selectedWidgets.size() <= 1 && (!pasteTarget || pasteTarget->canAcceptChildren(1, false));
+
+    auto* app = qobject_cast<Application*>(qApp);
+    auto* mainWindow = app->getMainWindow();
+
+    // Rebuild the menu so only applicable actions are shown without hiding shared actions in menus or toolbars
+    _contextMenu->clear();
+    auto addGroup = [this](std::initializer_list<QAction*> actions)
+    {
+        bool addedAny = false;
+        for (QAction* action : actions)
+        {
+            if (!action) continue;
+            if (!addedAny && !_contextMenu->isEmpty())
+                _contextMenu->addSeparator();
+            _contextMenu->addAction(action);
+            addedAny = true;
+        }
+    };
+
+    const QString currWidgetType = _contextMenuWidget ? _contextMenuWidget->getWidgetFactoryType() : "";
+    auto widgetActionsIt = _widgetActions.find(currWidgetType);
+    if (widgetActionsIt != _widgetActions.end())
+    {
+        for (auto& actionCondition : widgetActionsIt->second)
+        {
+            if (!actionCondition.second || actionCondition.second())
+                _contextMenu->addAction(actionCondition.first);
+        }
+    }
+
+    addGroup({
+        hasSelection ? mainWindow->getActionCut() : nullptr,
+        hasSelection ? mainWindow->getActionCopy() : nullptr,
+        hasSelection ? app->getAction("layout/copy_widget_path") : nullptr,
+        canPaste ? mainWindow->getActionPaste() : nullptr,
+        canDuplicate ? mainWindow->getActionDuplicate() : nullptr
+    });
+    addGroup({
+        canLock ? app->getAction("layout/lock_widget") : nullptr,
+        canUnlock ? app->getAction("layout/unlock_widget") : nullptr,
+        canLockRecursively ? app->getAction("layout/recursively_lock_widget") : nullptr,
+        canUnlockRecursively ? app->getAction("layout/recursively_unlock_widget") : nullptr
+    });
+    addGroup({ canSelectParent ? app->getAction("layout/select_parent") : nullptr });
+    addGroup({
+        app->getAction("layout/screenshot"),
+        app->getAction("layout/open_screenshot_folder")
+    });
+    addGroup({
+        _anchorTarget ? _actionAnchorPresets : nullptr,
+        app->getAction("layout/show_anchors"),
+        app->getAction("layout/show_lc_handles")
+    });
+
     // Menu is shown for the current selection
-    _contextMenu->move(event->screenPos());
-    _contextMenu->show();
+    _contextMenu->popup(event->screenPos());
 
     /* FIXME: it would be good to clear _contextMenuWidget but it is used in actions after this event is triggered
     connect(_contextMenu, &QMenu::aboutToHide, [this]()

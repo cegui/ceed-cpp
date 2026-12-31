@@ -12,6 +12,7 @@
 #include "qevent.h"
 #include "qstandarditemmodel.h"
 #include "qclipboard.h"
+#include <qmimedata.h>
 #include <qproxystyle.h>
 #include <qstyleditemdelegate.h>
 #include <qstylefactory.h>
@@ -175,23 +176,6 @@ void WidgetHierarchyTreeView::setupContextMenu()
     connect(actionCollapseChildren, &QAction::triggered, this, &WidgetHierarchyTreeView::collapseChildrenOfSelected);
 
     contextMenu = new QMenu(this);
-    contextMenu->addAction(actionRename);
-    contextMenu->addSeparator();
-    contextMenu->addAction(actionExpandChildren);
-    contextMenu->addAction(actionCollapseChildren);
-    contextMenu->addSeparator();
-    contextMenu->addAction(actionLockWidget);
-    contextMenu->addAction(actionUnlockWidget);
-    contextMenu->addAction(actionLockWidgetRecursively);
-    contextMenu->addAction(actionUnlockWidgetRecursively);
-    contextMenu->addSeparator();
-    contextMenu->addAction(app->getMainWindow()->getActionCut());
-    contextMenu->addAction(app->getMainWindow()->getActionCopy());
-    contextMenu->addAction(app->getMainWindow()->getActionPaste());
-    contextMenu->addAction(app->getMainWindow()->getActionDuplicate());
-    contextMenu->addAction(app->getMainWindow()->getActionDeleteSelected());
-    contextMenu->addSeparator();
-    contextMenu->addAction(actionCopyWidgetPath);
 }
 
 static void collectSelectedPathsInTreeOrder(const QStandardItem* parent, const QItemSelectionModel* selection, QStringList& paths)
@@ -318,24 +302,127 @@ void WidgetHierarchyTreeView::selectionChanged(const QItemSelection& selected, c
     widget->ignoreSelectionChangesInScene(false);
 }
 
+static void collectDescendantLockState(const QStandardItem* parent, bool& hasUnlocked, bool& hasLocked)
+{
+    for (int row = 0; row < parent->rowCount(); ++row)
+    {
+        const auto* child = static_cast<const WidgetHierarchyItem*>(parent->child(row));
+        if (child->getManipulator())
+        {
+            if (child->data(Qt::CheckStateRole) == Qt::Checked)
+                hasLocked = true;
+            else
+                hasUnlocked = true;
+        }
+        if (hasUnlocked && hasLocked) return;
+        collectDescendantLockState(child, hasUnlocked, hasLocked);
+        if (hasUnlocked && hasLocked) return;
+    }
+}
+
 void WidgetHierarchyTreeView::contextMenuEvent(QContextMenuEvent* event)
 {
     if (!contextMenu) return;
 
-    // TODO: since these actions enabled state depends on the selection,
-    // move the enabling/disabling to a central "selection changed" handler.
-    // The handler should be called on tab activations too because
-    // activating a tab changes the selection, effectively.
-    // We don't touch the cut/copy/paste/delete actions because they're shared
-    // among all editors and disabling them here would disable them
-    // for the other editors too.
-    const bool hasSelection = !selectedIndexes().empty();
-    actionCopyWidgetPath->setEnabled(hasSelection);
-    actionRename->setEnabled(hasSelection);
-    actionLockWidget->setEnabled(hasSelection);
-    actionUnlockWidget->setEnabled(hasSelection);
-    actionLockWidgetRecursively->setEnabled(hasSelection);
-    actionUnlockWidgetRecursively->setEnabled(hasSelection);
-    actionExpandChildren->setEnabled(hasSelection);
-    contextMenu->exec(event->globalPos());
+    const auto selection = selectedIndexes();
+    auto* itemModel = static_cast<QStandardItemModel*>(model());
+    auto* app = qobject_cast<Application*>(qApp);
+    auto* mainWindow = app->getMainWindow();
+    auto* scene = getDockWidget()->getVisualMode().getScene();
+
+    bool hasWidgetSelection = false;
+    bool hasRootSelected = false;
+    bool canExpandChildren = false;
+    bool canCollapseChildren = false;
+    bool canLock = false;
+    bool canUnlock = false;
+    bool canLockRecursively = false;
+    bool canUnlockRecursively = false;
+    LayoutManipulator* singleSelected = nullptr;
+    size_t selectedWidgetCount = 0;
+
+    for (const QModelIndex& index : selection)
+    {
+        const auto* item = dynamic_cast<const WidgetHierarchyItem*>(itemModel->itemFromIndex(index));
+        LayoutManipulator* manipulator = item ? item->getManipulator() : nullptr;
+        if (!manipulator) continue;
+
+        hasWidgetSelection = true;
+        ++selectedWidgetCount;
+        singleSelected = manipulator;
+        if (!manipulator->parentItem())
+            hasRootSelected = true;
+
+        if (item->data(Qt::CheckStateRole) == Qt::Checked)
+            canUnlock = true;
+        else
+            canLock = true;
+
+        collectDescendantLockState(item, canLockRecursively, canUnlockRecursively);
+
+        const int childCount = itemModel->rowCount(index);
+        if (childCount > 0)
+        {
+            if (!isExpanded(index))
+                canExpandChildren = true;
+            for (int i = 0; i < childCount; ++i)
+            {
+                const QModelIndex childIndex = itemModel->index(i, 0, index);
+                if (itemModel->rowCount(childIndex) > 0)
+                {
+                    if (isExpanded(childIndex))
+                        canCollapseChildren = true;
+                    else
+                        canExpandChildren = true;
+                }
+            }
+        }
+    }
+
+    const bool canRename = (selectedWidgetCount == 1) && singleSelected->getWidget() && !singleSelected->getWidget()->isAutoWindow();
+    const bool canDuplicate = hasWidgetSelection && !hasRootSelected;
+
+    const QMimeData* mimeData = QApplication::clipboard()->mimeData();
+    const bool hasClipboardWidgets = mimeData && mimeData->hasFormat("application/x-ceed-widget-hierarchy-list")
+            && !mimeData->data("application/x-ceed-widget-hierarchy-list").isEmpty();
+    LayoutManipulator* pasteTarget = (selectedWidgetCount == 1) ? singleSelected : scene->getRootWidgetManipulator();
+    const bool canPaste = hasClipboardWidgets && selectedWidgetCount <= 1 && (!pasteTarget || pasteTarget->canAcceptChildren(1, false));
+
+    // Rebuild the menu so only applicable actions are shown without hiding shared actions in menus or toolbars
+    contextMenu->clear();
+    auto addGroup = [this](std::initializer_list<QAction*> actions)
+    {
+        bool addedAny = false;
+        for (QAction* action : actions)
+        {
+            if (!action) continue;
+            if (!addedAny && !contextMenu->isEmpty())
+                contextMenu->addSeparator();
+            contextMenu->addAction(action);
+            addedAny = true;
+        }
+    };
+
+    addGroup({ canRename ? actionRename : nullptr });
+    addGroup({
+        canExpandChildren ? actionExpandChildren : nullptr,
+        canCollapseChildren ? actionCollapseChildren : nullptr
+    });
+    addGroup({
+        canLock ? actionLockWidget : nullptr,
+        canUnlock ? actionUnlockWidget : nullptr,
+        canLockRecursively ? actionLockWidgetRecursively : nullptr,
+        canUnlockRecursively ? actionUnlockWidgetRecursively : nullptr
+    });
+    addGroup({
+        hasWidgetSelection ? mainWindow->getActionCut() : nullptr,
+        hasWidgetSelection ? mainWindow->getActionCopy() : nullptr,
+        hasWidgetSelection ? actionCopyWidgetPath : nullptr,
+        canPaste ? mainWindow->getActionPaste() : nullptr,
+        canDuplicate ? mainWindow->getActionDuplicate() : nullptr,
+        hasWidgetSelection ? mainWindow->getActionDeleteSelected() : nullptr
+    });
+
+    if (!contextMenu->isEmpty())
+        contextMenu->exec(event->globalPos());
 }
