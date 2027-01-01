@@ -39,6 +39,8 @@ public:
     bool isVertical() const { return _type == Type::Left || _type == Type::Right; }
     bool isCorner() const { return !isEdge(); }
 
+    virtual void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget = nullptr) override;
+
 protected:
 
     QPointF performResizing(QPointF value);

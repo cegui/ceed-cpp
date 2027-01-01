@@ -43,6 +43,9 @@ public:
     virtual void onScaleChanged(qreal scaleX, qreal scaleY);
     void mouseReleaseEventSelected();
 
+    virtual void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget = nullptr) override;
+    static bool paintOversizedRect(const QGraphicsRectItem& item, QPainter* painter, const QStyleOptionGraphicsItem* option);
+
     virtual void notifyHandleSelected(ResizingHandle* /*handle*/) {}
     virtual void notifyResizeStarted() {}
     virtual void notifyResizeProgress(QPointF /*newPos*/, QSizeF /*newSize*/) {}

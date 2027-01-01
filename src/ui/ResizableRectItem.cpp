@@ -4,7 +4,9 @@
 #include <qcursor.h>
 #include <qgraphicssceneevent.h>
 #include <qline.h>
+#include <qpainter.h>
 #include <qpen.h>
+#include <qstyleoption.h>
 #include <cmath>
 
 ResizableRectItem::ResizableRectItem(QGraphicsItem* parent)
@@ -280,6 +282,48 @@ void ResizableRectItem::mouseReleaseEventSelected()
 {
     endMoving();
     endResizing();
+}
+
+void ResizableRectItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
+{
+    if (!paintOversizedRect(*this, painter, option))
+        QGraphicsRectItem::paint(painter, option, widget);
+}
+
+bool ResizableRectItem::paintOversizedRect(const QGraphicsRectItem& item, QPainter* painter, const QStyleOptionGraphicsItem* option)
+{
+    constexpr qreal maxExtent = 32768.0;
+    const QRectF r = item.rect().normalized();
+    if (!std::isfinite(r.left()) || !std::isfinite(r.top()) || !std::isfinite(r.width()) || !std::isfinite(r.height()))
+        return true;
+
+    if (!option || (r.width() <= maxExtent && r.height() <= maxExtent))
+        return false;
+
+    // Clip oversized rectangles to the exposed area because QDashStroker iterates over the full perimeter
+    const QRectF visible = r.intersected(option->exposedRect.adjusted(-32.0, -32.0, 32.0, 32.0));
+    if (visible.isEmpty())
+        return true;
+
+    const bool stillHuge = (visible.width() > maxExtent || visible.height() > maxExtent);
+    QPen outlinePen = item.pen();
+    if (stillHuge && outlinePen.style() != Qt::NoPen && outlinePen.style() != Qt::SolidLine)
+        outlinePen.setStyle(Qt::SolidLine);
+
+    painter->setPen(outlinePen);
+    painter->setBrush(item.brush());
+    painter->drawRect(visible);
+
+    if (option->state & QStyle::State_Selected)
+    {
+        QPen selectionPen(Qt::black, 0, stillHuge ? Qt::SolidLine : Qt::DashLine);
+        selectionPen.setCosmetic(true);
+        painter->setPen(selectionPen);
+        painter->setBrush(Qt::NoBrush);
+        painter->drawRect(visible);
+    }
+
+    return true;
 }
 
 // Updates all the handles according to geometry

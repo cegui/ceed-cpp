@@ -103,6 +103,12 @@ void ResizingHandle::showHandle(bool show)
     setPen(pen);
 }
 
+void ResizingHandle::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
+{
+    if (!ResizableRectItem::paintOversizedRect(*this, painter, option))
+        QGraphicsRectItem::paint(painter, option, widget);
+}
+
 // This method does most of the resize work
 QVariant ResizingHandle::itemChange(GraphicsItemChange change, const QVariant& value)
 {
