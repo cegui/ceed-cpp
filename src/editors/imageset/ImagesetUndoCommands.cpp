@@ -233,6 +233,7 @@ void ImagesetOffsetMoveCommand::undo()
         auto image = _visualMode.getImagesetEntry()->getImageEntry(rec.name);
         assert(image);
         image->getOffsetMark()->setPos(rec.oldPos);
+        image->updateDockWidget();
     }
 }
 
@@ -243,6 +244,7 @@ void ImagesetOffsetMoveCommand::redo()
         auto image = _visualMode.getImagesetEntry()->getImageEntry(rec.name);
         assert(image);
         image->getOffsetMark()->setPos(rec.newPos);
+        image->updateDockWidget();
     }
 
     QUndoCommand::redo();

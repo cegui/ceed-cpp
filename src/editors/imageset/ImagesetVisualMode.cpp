@@ -733,7 +733,6 @@ bool ImagesetVisualMode::cancelDragging()
     return canceled;
 }
 
-// TODO: offset keyboard handling
 void ImagesetVisualMode::keyReleaseEvent(QKeyEvent* event)
 {
     bool handled = false;
@@ -785,42 +784,68 @@ void ImagesetVisualMode::keyReleaseEvent(QKeyEvent* event)
         case Qt::Key_Down:
         {
             std::vector<ImageEntry*> selection;
+            std::vector<ImageOffsetMark*> offsetSelection;
             for (QGraphicsItem* item : scene()->selectedItems())
             {
-                if (std::find(selection.begin(), selection.end(), item) != selection.end()) continue;
-
-                ImageEntry* entry = dynamic_cast<ImageEntry*>(item);
-                if (entry)
+                if (auto* entry = dynamic_cast<ImageEntry*>(item))
                 {
-                    selection.push_back(entry);
+                    if (std::find(selection.begin(), selection.end(), entry) == selection.end())
+                        selection.push_back(entry);
                     continue;
                 }
 
-                ResizingHandle* handle = dynamic_cast<ResizingHandle*>(item);
-                if (handle && std::find(selection.begin(), selection.end(), handle->parentItem()) == selection.end())
+                if (auto* handle = dynamic_cast<ResizingHandle*>(item))
                 {
-                    selection.push_back(static_cast<ImageEntry*>(handle->parentItem()));
+                    auto* parentEntry = static_cast<ImageEntry*>(handle->parentItem());
+                    if (std::find(selection.begin(), selection.end(), parentEntry) == selection.end())
+                        selection.push_back(parentEntry);
                     continue;
+                }
+
+                if (auto* offset = dynamic_cast<ImageOffsetMark*>(item))
+                {
+                    if (std::find(offsetSelection.begin(), offsetSelection.end(), offset) == offsetSelection.end())
+                        offsetSelection.push_back(offset);
                 }
             }
 
+            QPointF delta(0.0, 0.0);
+            switch (event->key())
+            {
+                case Qt::Key_Left: delta.setX(-1.0); break;
+                case Qt::Key_Right: delta.setX(1.0); break;
+                case Qt::Key_Up: delta.setY(-1.0); break;
+                case Qt::Key_Down: delta.setY(1.0); break;
+            }
+
+            if (event->modifiers() & Qt::ControlModifier) delta *= 10.0;
+
             if (!selection.empty())
             {
-                QPointF delta(0.0, 0.0);
-                switch (event->key())
-                {
-                    case Qt::Key_Left: delta.setX(-1.0); break;
-                    case Qt::Key_Right: delta.setX(1.0); break;
-                    case Qt::Key_Up: delta.setY(-1.0); break;
-                    case Qt::Key_Down: delta.setY(1.0); break;
-                }
-
-                if (event->modifiers() & Qt::ControlModifier) delta *= 10.0;
-
                 if (event->modifiers() & Qt::ShiftModifier)
                     handled = resizeImageEntries(selection, QPointF(0.0, 0.0), delta);
                 else
                     handled = moveImageEntries(selection, delta);
+            }
+            else if (!offsetSelection.empty())
+            {
+                std::vector<ImagesetOffsetMoveCommand::Record> records;
+                for (ImageOffsetMark* offset : offsetSelection)
+                {
+                    auto* entry = dynamic_cast<ImageEntry*>(offset->parentItem());
+                    if (!entry) continue;
+                    ImagesetOffsetMoveCommand::Record rec;
+                    rec.name = entry->name();
+                    rec.oldPos = offset->pos();
+                    rec.newPos = offset->pos() + delta;
+                    records.push_back(std::move(rec));
+                }
+
+                if (!records.empty())
+                {
+                    _editor.getUndoStack()->push(new ImagesetOffsetMoveCommand(*this, std::move(records)));
+                    handled = true;
+                }
             }
 
             break;
