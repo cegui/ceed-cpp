@@ -38,6 +38,9 @@ public:
     QVariant& value() { return _value; }
     QVariant& editedValue() { return _editedValue; }
     const QVariant& defaultValue() const { return _defaultValue; }
+    const QVariant& minValue() const { return _minValue; }
+    const QVariant& maxValue() const { return _maxValue; }
+    void setRange(const QVariant& minValue, const QVariant& maxValue);
     const SettingOptionList& getOptionList() const { return _optionList; }
     bool isModified() const { return _editedValue != _value; }
 
@@ -63,6 +66,8 @@ protected:
     QVariant _value;
     QVariant _editedValue;
     QVariant _defaultValue;
+    QVariant _minValue;
+    QVariant _maxValue;
     SettingOptionList _optionList;
 
     int _sortingWeight = 0;

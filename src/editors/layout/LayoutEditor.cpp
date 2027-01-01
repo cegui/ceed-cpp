@@ -299,11 +299,13 @@ void LayoutEditor::createSettings(Settings& mgr)
     entry.reset(new SettingsEntry(*secVisual, "snap_grid_x", 5, "Snap grid cell width (X)",
                                   "Snap grid X metric.",
                                   "int", false, 5));
+    entry->setRange(1, 1024);
     secVisual->addEntry(std::move(entry));
 
     entry.reset(new SettingsEntry(*secVisual, "snap_grid_y", 5, "Snap grid cell width (Y)",
                                   "Snap grid Y metric.",
                                   "int", false, 6));
+    entry->setRange(1, 1024);
     secVisual->addEntry(std::move(entry));
 
     entry.reset(new SettingsEntry(*secVisual, "snap_grid_point_colour", QColor(255, 255, 255, 192), "Snap grid point colour",

@@ -525,6 +525,14 @@ private slots:
             QCOMPARE(gridEntry->editedValue().toInt(), 16);
             settings.discardChanges();
             QCOMPARE(gridEntry->getLabel(), QString("Grid X"));
+
+            // Numeric ranges clamp out-of-bounds edits and loaded values
+            gridEntry->setRange(1, 64);
+            gridEntry->setEditedValue(0);
+            QCOMPARE(gridEntry->editedValue().toInt(), 1);
+            gridEntry->setEditedValue(500);
+            QCOMPARE(gridEntry->editedValue().toInt(), 64);
+            settings.discardChanges();
         }
 
         // Verify persisted values load into a fresh Settings instance

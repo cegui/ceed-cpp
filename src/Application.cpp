@@ -631,6 +631,7 @@ void Application::createSettingsEntries()
     entry.reset(new SettingsEntry(*secApp, "undo_limit", 500, "Undo history size",
                                  "Puts a limit on every tabbed editor's undo stack. You can undo at most the number of times specified here.",
                                  "int", true, 1));
+    entry->setRange(0, 100000);
     secApp->addEntry(std::move(entry));
 
     entry.reset(new SettingsEntry(*secApp, "copy_path_os_separators", true, "Copy path with OS-specific separators",
@@ -653,6 +654,7 @@ void Application::createSettingsEntries()
     entry.reset(new SettingsEntry(*secCEGUIDebug, "log_limit", 20000, "Log messages limit",
                                   "Limits number of remembered log messages to given amount. This is there to prevent endless growth of memory consumed by CEED.",
                                   "int", true, 1));
+    entry->setRange(1, 1000000);
     secCEGUIDebug->addEntry(std::move(entry));
 
     auto secNavigation = catGlobal->createSection("navigation", "Navigation");
@@ -669,11 +671,13 @@ void Application::createSettingsEntries()
     entry.reset(new SettingsEntry(*secBG, "checker_width", 10, "Width of the checkers",
                                   "Width of one checker element in pixels.",
                                   "int", false, 1));
+    entry->setRange(1, 256);
     secBG->addEntry(std::move(entry));
 
     entry.reset(new SettingsEntry(*secBG, "checker_height", 10, "Height of the checkers",
                                   "Height of one checker element in pixels.",
                                   "int", false, 2));
+    entry->setRange(1, 256);
     secBG->addEntry(std::move(entry));
 
     entry.reset(new SettingsEntry(*secBG, "first_colour", QColor(Qt::darkGray), "First colour",

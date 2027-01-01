@@ -98,7 +98,9 @@ SettingEntryEditorInt::SettingEntryEditorInt(SettingsEntry& entry)
 
     entryWidget = new QLineEdit();
     entryWidget->setToolTip(entry.getHelp());
-    entryWidget->setValidator(new QIntValidator(0, std::numeric_limits<int>().max(), this)); // TODO: limits from setting entry!
+    const int minVal = entry.minValue().isValid() ? entry.minValue().toInt() : 0;
+    const int maxVal = entry.maxValue().isValid() ? entry.maxValue().toInt() : std::numeric_limits<int>::max();
+    entryWidget->setValidator(new QIntValidator(minVal, maxVal, this));
     addWidget(entryWidget, 1);
     addResetButton();
 
@@ -139,7 +141,10 @@ SettingEntryEditorFloat::SettingEntryEditorFloat(SettingsEntry& entry)
 
     entryWidget = new QLineEdit();
     entryWidget->setToolTip(entry.getHelp());
-    entryWidget->setValidator(new QDoubleValidator(this)); // TODO: limits from setting entry!
+    auto* validator = new QDoubleValidator(this);
+    if (entry.minValue().isValid()) validator->setBottom(entry.minValue().toDouble());
+    if (entry.maxValue().isValid()) validator->setTop(entry.maxValue().toDouble());
+    entryWidget->setValidator(validator);
     addWidget(entryWidget, 1);
     addResetButton();
 
