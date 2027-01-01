@@ -4,6 +4,7 @@
 #include "src/ui/layout/LayoutManipulator.h"
 #include "src/ui/layout/WidgetHierarchyDockWidget.h"
 #include "src/ui/layout/WidgetHierarchyItem.h"
+#include "src/cegui/CEGUIManager.h"
 #include "src/cegui/CEGUIUtils.h"
 #include <CEGUI/widgets/GridLayoutContainer.h>
 #include <CEGUI/widgets/TabControl.h>
@@ -405,6 +406,7 @@ void LayoutCreateCommand::redo()
         }
     }
 
+    CEGUIManager::ScopedOpenGLContext glGuard;
     CEGUI::Window* widget = CEGUI::WindowManager::getSingleton().createWindow(
                 CEGUIUtils::qStringToString(_type), CEGUIUtils::qStringToString(_name));
 

@@ -1,6 +1,7 @@
 #include "src/editors/layout/LayoutVisualMode.h"
 #include "src/editors/layout/LayoutEditor.h"
 #include "src/editors/layout/LayoutUndoCommands.h"
+#include "src/cegui/CEGUIManager.h"
 #include "src/cegui/CEGUIUtils.h"
 #include "src/ui/CEGUIWidget.h"
 #include "src/ui/CEGUIGraphicsView.h"
@@ -190,7 +191,10 @@ void LayoutVisualMode::initViewHelpText()
 LayoutVisualMode::~LayoutVisualMode()
 {
     if (auto oldRoot = getRootWidget())
+    {
+        CEGUIManager::ScopedOpenGLContext glGuard;
         CEGUI::WindowManager::getSingleton().destroyWindow(oldRoot);
+    }
 
     delete hierarchyDockWidget;
     delete createWidgetDockWidget;
@@ -248,7 +252,11 @@ void LayoutVisualMode::setRootWidgetManipulator(LayoutManipulator* manipulator)
     auto oldRoot = getRootWidget();
     scene->setRootWidgetManipulator(manipulator);
     hierarchyDockWidget->setRootWidgetManipulator(manipulator);
-    if (oldRoot) CEGUI::WindowManager::getSingleton().destroyWindow(oldRoot);
+    if (oldRoot)
+    {
+        CEGUIManager::ScopedOpenGLContext glGuard;
+        CEGUI::WindowManager::getSingleton().destroyWindow(oldRoot);
+    }
 
     // Restore selection
     scene->selectWidgetsByPaths(selectedPaths);

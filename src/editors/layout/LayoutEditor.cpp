@@ -53,6 +53,7 @@ bool LayoutEditor::loadVisualFromString(const QString& rawData)
     {
         try
         {
+            CEGUIManager::ScopedOpenGLContext glGuard;
             CEGUI::Window* widget = CEGUI::WindowManager::getSingleton().loadLayoutFromString(CEGUIUtils::qStringToString(rawData));
             auto root = new LayoutManipulator(*visualMode, nullptr, widget);
             root->updateFromWidget();

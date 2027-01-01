@@ -14,6 +14,7 @@ class CEGUIProject;
 class QtnEnumInfo;
 class QOpenGLContext;
 class QOffscreenSurface;
+class QSurface;
 class RedirectingCEGUILogger;
 class CEGUIDebugInfo;
 
@@ -55,6 +56,23 @@ public:
     void ensureCEGUIInitialized();
     bool makeOpenGLContextCurrent();
     void doneOpenGLContextCurrent();
+
+    // Makes CEGUI's OpenGL context current for a scope and restores the previous context on exit
+    class ScopedOpenGLContext
+    {
+    public:
+
+        ScopedOpenGLContext();
+        ~ScopedOpenGLContext();
+        ScopedOpenGLContext(const ScopedOpenGLContext&) = delete;
+        ScopedOpenGLContext& operator=(const ScopedOpenGLContext&) = delete;
+
+    private:
+
+        QOpenGLContext* _prevContext = nullptr;
+        QSurface* _prevSurface = nullptr;
+        bool _switched = false;
+    };
     void showDebugInfo();
 
     // Property framework support

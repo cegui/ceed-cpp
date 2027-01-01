@@ -309,6 +309,27 @@ void CEGUIManager::doneOpenGLContextCurrent()
     if (glContext) glContext->doneCurrent();
 }
 
+CEGUIManager::ScopedOpenGLContext::ScopedOpenGLContext()
+{
+    auto& mgr = CEGUIManager::Instance();
+    if (!mgr.glContext || !mgr.surface) return;
+
+    _prevContext = QOpenGLContext::currentContext();
+    if (_prevContext == mgr.glContext) return;
+
+    _prevSurface = _prevContext ? _prevContext->surface() : nullptr;
+    _switched = mgr.makeOpenGLContextCurrent();
+}
+
+CEGUIManager::ScopedOpenGLContext::~ScopedOpenGLContext()
+{
+    if (!_switched) return;
+    if (_prevContext && _prevSurface)
+        _prevContext->makeCurrent(_prevSurface);
+    else
+        CEGUIManager::Instance().doneOpenGLContextCurrent();
+}
+
 void CEGUIManager::showDebugInfo()
 {
     if (debugInfo)

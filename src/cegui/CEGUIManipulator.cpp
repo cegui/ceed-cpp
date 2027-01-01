@@ -774,6 +774,7 @@ void CEGUIManipulator::detach(bool detachWidget, bool destroyWidget, bool recurs
 
     if (detachWidget && destroyWidget)
     {
+        CEGUIManager::ScopedOpenGLContext glGuard;
         CEGUI::WindowManager::getSingleton().destroyWindow(_widget);
         _widget = nullptr;
         updateTooltip();

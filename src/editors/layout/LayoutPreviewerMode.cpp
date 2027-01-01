@@ -33,7 +33,7 @@ void LayoutPreviewerMode::activate(MainWindow& mainWindow, bool editorActivated)
     assert(!rootWidget);
 
     // Activate CEGUI OpenGL context for possible imagery cache FBOs creation
-    CEGUIManager::Instance().makeOpenGLContextCurrent();
+    CEGUIManager::ScopedOpenGLContext glGuard;
 
     // Load a copy so the edited layout is untouched and internal widgets and empty grid cells are kept
     auto currentRootWidget = static_cast<LayoutEditor&>(_editor).getVisualMode()->getRootWidget();
@@ -51,14 +51,13 @@ void LayoutPreviewerMode::activate(MainWindow& mainWindow, bool editorActivated)
         }
     }
     ceguiWidget->getScene()->getCEGUIContext()->setRootWindow(rootWidget);
-
-    CEGUIManager::Instance().doneOpenGLContextCurrent();
 }
 
 bool LayoutPreviewerMode::deactivate(MainWindow& mainWindow, bool editorDeactivated)
 {
     if (rootWidget)
     {
+        CEGUIManager::ScopedOpenGLContext glGuard;
         CEGUI::WindowManager::getSingleton().destroyWindow(rootWidget);
         rootWidget = nullptr;
     }

@@ -229,6 +229,7 @@ CEGUI::Window* deserializeWidget(QDataStream& stream, CEGUI::Window* parent, siz
         }
         else
         {
+            CEGUIManager::ScopedOpenGLContext glGuard;
             CEGUI::String widgetName = qStringToString(name);
             if (parent) widgetName = getUniqueChildWidgetName(*parent, widgetName);
             widget = CEGUI::WindowManager::getSingleton().createWindow(qStringToString(type), widgetName);
@@ -376,9 +377,8 @@ void addChild(CEGUI::Window* parent, CEGUI::Window* widget)
     if (!parent || !widget) return;
 
     // Activate CEGUI OpenGL context for possible imagery cache FBO manipulations
-    CEGUIManager::Instance().makeOpenGLContextCurrent();
+    CEGUIManager::ScopedOpenGLContext glGuard;
     parent->addChild(widget);
-    CEGUIManager::Instance().doneOpenGLContextCurrent();
 }
 
 bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index)
@@ -397,7 +397,7 @@ bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index)
     }
 
     // Activate CEGUI OpenGL context for possible imagery cache FBO manipulations
-    CEGUIManager::Instance().makeOpenGLContextCurrent();
+    CEGUIManager::ScopedOpenGLContext glGuard;
     if (dynamic_cast<CEGUI::GridLayoutContainer*>(parent))
     {
         if (index < parent->getChildCount())
@@ -411,7 +411,6 @@ bool insertChild(CEGUI::Window* parent, CEGUI::Window* widget, size_t index)
         if (index != std::numeric_limits<size_t>().max())
             moveChildToIndex(widget, index);
     }
-    CEGUIManager::Instance().doneOpenGLContextCurrent();
 
     return true;
 }
@@ -440,12 +439,11 @@ void removeChild(CEGUI::Window* widget)
     if (auto parent = widget->getParent())
     {
         // Activate CEGUI OpenGL context for possible imagery cache FBO manipulations
-        CEGUIManager::Instance().makeOpenGLContextCurrent();
+        CEGUIManager::ScopedOpenGLContext glGuard;
         if (auto tabCtl = dynamic_cast<CEGUI::TabControl*>(parent->getParent()))
             tabCtl->removeTab(widget->getName());
         else
             parent->removeChild(widget);
-        CEGUIManager::Instance().doneOpenGLContextCurrent();
     }
 }
 
@@ -453,36 +451,16 @@ void setWidgetProperty(CEGUI::Window* widget, const CEGUI::String& name, const C
 {
     if (!widget) return;
 
-    // Some properties require CEGUI OpenGL context to be active when being changed
-    const bool oglContextDependent =
-            // Imagery cache texture size may need to be changed
-            (widget->isUsingAutoRenderingSurface() &&
-                ((name == "Area") ||
-                 (name == "Size") ||
-                 (name == "MinSize") ||
-                 (name == "MaxSize") ||
-                 (name == "AdjustWidthToContent") ||
-                 (name == "AdjustHeightToContent") ||
-                 (name == "AspectRatio") ||
-                 (name == "AspectMode"))) ||
-            // Directly dependent on OpenGL
-            (name == "AutoRenderingSurface") ||
-            (name == "AutoRenderingSurfaceStencilEnabled");
-    if (oglContextDependent) CEGUIManager::Instance().makeOpenGLContextCurrent();
-
+    // Property changes (including Rotation, LookNFeel, or parent sizing) can create, resize, or destroy FBOs
+    CEGUIManager::ScopedOpenGLContext glGuard;
     widget->setProperty(name, value);
-
-    if (oglContextDependent) CEGUIManager::Instance().doneOpenGLContextCurrent();
 }
 
 void setWidgetArea(CEGUI::Window* widget, const CEGUI::UVector2& pos, const CEGUI::USize& size)
 {
     if (!widget) return;
-    if (widget->isUsingAutoRenderingSurface()) CEGUIManager::Instance().makeOpenGLContextCurrent();
-
+    CEGUIManager::ScopedOpenGLContext glGuard;
     widget->setArea(pos, size);
-
-    if (widget->isUsingAutoRenderingSurface()) CEGUIManager::Instance().doneOpenGLContextCurrent();
 }
 
 CEGUI::MouseButton qtMouseButtonToMouseButton(Qt::MouseButton button)
