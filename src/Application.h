@@ -34,7 +34,6 @@ public:
     QAction* getAction(const QString& fullId) const;
     void setActionsEnabled(const QString& groupId, bool enabled);
 
-    QString getDocumentationPath() const;
     QString getUpdatePath() const;
 
     void checkForUpdates(bool manual, const std::function<void()>& cb = nullptr);

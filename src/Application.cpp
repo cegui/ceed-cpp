@@ -344,29 +344,6 @@ void Application::setActionsEnabled(const QString& groupId, bool enabled)
             pair.second->setEnabled(enabled);
 }
 
-// The absolute path to the doc directory
-QString Application::getDocumentationPath() const
-{
-    /*
-    # Potential system doc dir, we check it's existence and set
-    # DOC_DIR as system_data_dir if it exists
-    SYSTEM_DOC_DIR = "/usr/share/doc/ceed-%s" % (version.CEED)
-    SYSTEM_DOC_DIR_EXISTS = False
-    try:
-        if os.path.exists(SYSTEM_DOC_DIR):
-            DOC_DIR = SYSTEM_DOC_DIR
-            SYSTEM_DOC_DIR_EXISTS = True
-
-        else:
-            SYSTEM_DOC_DIR = "/usr/share/doc/ceed"
-            if os.path.exists(SYSTEM_DOC_DIR):
-                DOC_DIR = SYSTEM_DOC_DIR
-                SYSTEM_DOC_DIR_EXISTS = True
-    */
-
-    return QDir(applicationDirPath()).absoluteFilePath("doc");
-}
-
 QString Application::getUpdatePath() const
 {
     return QDir::temp().absoluteFilePath("CEEDUpdate");

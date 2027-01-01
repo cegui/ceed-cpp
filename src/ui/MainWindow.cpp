@@ -798,18 +798,6 @@ void MainWindow::on_actionStatusbar_toggled(bool isChecked)
     settings->setValue("window-statusbar", isChecked);
 }
 
-void MainWindow::on_actionQuickstartGuide_triggered()
-{
-    QDir docDir(qobject_cast<Application*>(qApp)->getDocumentationPath());
-    QDesktopServices::openUrl(QUrl::fromLocalFile(docDir.absoluteFilePath("quickstart-guide.pdf")));
-}
-
-void MainWindow::on_actionUserManual_triggered()
-{
-    QDir docDir(qobject_cast<Application*>(qApp)->getDocumentationPath());
-    QDesktopServices::openUrl(QUrl::fromLocalFile(docDir.absoluteFilePath("user-manual.pdf")));
-}
-
 void MainWindow::on_actionWikiPage_triggered()
 {
     QDesktopServices::openUrl(QUrl("http://www.cegui.org.uk/wiki/index.php/CEED", QUrl::TolerantMode));

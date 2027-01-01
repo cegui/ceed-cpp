@@ -81,8 +81,6 @@ private slots:
     void on_actionCommandPalette_triggered();
     void on_actionOpenProject_triggered();
     void on_actionFullScreen_triggered();
-    void on_actionQuickstartGuide_triggered();
-    void on_actionUserManual_triggered();
     void on_actionWikiPage_triggered();
     void on_actionDiscord_triggered();
     void on_actionForum_triggered();

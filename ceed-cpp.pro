@@ -339,7 +339,6 @@ win32 {
     QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/data/fonts) $$ceedCopy($$PWD/data/fonts/*, $$DESTDIR/data/fonts)
     QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/data/misc) $$ceedCopy($$PWD/data/misc/*, $$DESTDIR/data/misc)
     QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/data/images) $$ceedCopy($$PWD/data/icons/ceed.png, $$DESTDIR/data/images)
-    QMAKE_POST_LINK += $$ceedMkdir($$DESTDIR/doc) $$ceedCopy($$PWD/data/doc/*.pdf, $$DESTDIR/doc)
 } else:unix:!macx {
     # RPATH instead of RUNPATH, because only RPATH is also used for the modules that CEGUI loads.
     QMAKE_LFLAGS += "-Wl,--disable-new-dtags,-rpath,\'\$$ORIGIN\'"
@@ -347,18 +346,13 @@ win32 {
     CEGUI_SHARED_LIBS = $$files($$CEGUI_BIN_DIR/*.so*)
     !isEmpty(CEGUI_SHARED_LIBS): QMAKE_POST_LINK += cp -Pf \"$$CEGUI_BIN_DIR/\"*.so* \"$$DESTDIR\"$$escape_expand(\n\t)
 
-    QMAKE_POST_LINK += mkdir -p \"$$DESTDIR/data/images\" \"$$DESTDIR/doc\"$$escape_expand(\n\t)
+    QMAKE_POST_LINK += mkdir -p \"$$DESTDIR/data/images\"$$escape_expand(\n\t)
     QMAKE_POST_LINK += cp -Rf \"$$PWD/data/fonts\" \"$$PWD/data/misc\" \"$$DESTDIR/data\"$$escape_expand(\n\t)
     QMAKE_POST_LINK += cp -f \"$$PWD/data/icons/ceed.png\" \"$$DESTDIR/data/images\"$$escape_expand(\n\t)
-    QMAKE_POST_LINK += cp -f \"$$PWD/data/doc/\"*.pdf \"$$DESTDIR/doc\"$$escape_expand(\n\t)
 } else {
     fonts.path = $$DESTDIR/data/fonts
     fonts.files = $$PWD/data/fonts/*
     INSTALLS += fonts
-
-    doc.path = $$DESTDIR/doc
-    doc.files = $$PWD/data/doc/*.pdf
-    INSTALLS += doc
 
     images.path = $$DESTDIR/data/images
     images.files = $$PWD/data/icons/ceed.png

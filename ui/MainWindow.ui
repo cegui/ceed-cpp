@@ -155,8 +155,6 @@
     <property name="title">
      <string>&amp;Help</string>
     </property>
-    <addaction name="actionQuickstartGuide"/>
-    <addaction name="actionUserManual"/>
     <addaction name="actionWikiPage"/>
     <addaction name="separator"/>
     <addaction name="actionDiscord"/>
@@ -709,24 +707,6 @@
    </property>
    <property name="shortcut">
     <string>F6</string>
-   </property>
-  </action>
-  <action name="actionQuickstartGuide">
-   <property name="icon">
-    <iconset resource="../data/Resources.qrc">
-     <normaloff>:/icons/actions/help_quickstart.png</normaloff>:/icons/actions/help_quickstart.png</iconset>
-   </property>
-   <property name="text">
-    <string>Quickstart Guide</string>
-   </property>
-  </action>
-  <action name="actionUserManual">
-   <property name="icon">
-    <iconset resource="../data/Resources.qrc">
-     <normaloff>:/icons/actions/help_user_manual.png</normaloff>:/icons/actions/help_user_manual.png</iconset>
-   </property>
-   <property name="text">
-    <string>User Manual</string>
    </property>
   </action>
   <action name="actionWikiPage">
