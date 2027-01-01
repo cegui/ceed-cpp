@@ -108,6 +108,21 @@ LayoutVisualMode::LayoutVisualMode(LayoutEditor& editor)
     {
         initViewHelpText();
     });
+    connect(settings->getEntry("layout/visual/continuous_rendering"), &SettingsEntry::valueChanged, this, [this](const QVariant& value)
+    {
+        ceguiWidget->setViewFeatures(true, true, value.toBool(), true);
+    });
+    auto onAutoWidgetSettingsChanged = [this]()
+    {
+        scene->updateFromWidgets();
+        scene->update();
+    };
+    connect(settings->getEntry("layout/visual/auto_widgets_selectable"), &SettingsEntry::valueChanged, this, onAutoWidgetSettingsChanged);
+    connect(settings->getEntry("layout/visual/auto_widgets_show_outline"), &SettingsEntry::valueChanged, this, onAutoWidgetSettingsChanged);
+    connect(settings->getEntry("layout/visual/hide_deadend_autowidgets"), &SettingsEntry::valueChanged, this, [this]()
+    {
+        hierarchyDockWidget->refresh();
+    });
 }
 
 QToolBar* LayoutVisualMode::createToolbar()

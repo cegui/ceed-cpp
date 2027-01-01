@@ -47,13 +47,27 @@ SettingsDialog::SettingsDialog(QWidget *parent) :
     resize(600, 600);
 }
 
+void SettingsDialog::reject()
+{
+    auto&& settings = qobject_cast<Application*>(qApp)->getSettings();
+    settings->discardChanges();
+
+    for (int i = 0; i < tabs->count(); ++i)
+    {
+        auto tab = static_cast<SettingCategoryWidget*>(tabs->widget(i));
+        tab->updateValuesInUI();
+        tab->updateUIOnChange(true);
+    }
+
+    QDialog::reject();
+}
+
 void SettingsDialog::onButtonBoxClicked(QAbstractButton* button)
 {
     auto&& settings = qobject_cast<Application*>(qApp)->getSettings();
 
     switch (buttonBox->buttonRole(button))
     {
-        //???enable this button only if changes exist?
         case QDialogButtonBox::ApplyRole:
         {
             settings->applyChanges();
@@ -69,32 +83,18 @@ void SettingsDialog::onButtonBoxClicked(QAbstractButton* button)
         }
         case QDialogButtonBox::RejectRole:
         {
-            settings->discardChanges();
             reject();
-
-            // Reset any entries with changes to their stored value
-            for (int i = 0; i < tabs->count(); ++i)
-            {
-                auto tab = static_cast<SettingCategoryWidget*>(tabs->widget(i));
-                tab->updateValuesInUI();
-            }
-
-            break;
+            return;
         }
-        default: return; // Unknown button must not be processed
+        default: return;
     }
 
-    // Update modified marks (should be all unset now)
+    // Clear modified marks after applying
     for (int i = 0; i < tabs->count(); ++i)
     {
         auto tab = static_cast<SettingCategoryWidget*>(tabs->widget(i));
         tab->updateUIOnChange(true);
     }
-
-    // FIXME: That is not entirely true; using the 'X' to close the Settings
-    // dialog is not handled here; although, this "bug as a feature" allows
-    // Settings to be modified, closed, and it will remember (but not apply)
-    // the previous changes.
 }
 
 void SettingsDialog::checkIfRestartRequired()
@@ -109,10 +109,5 @@ void SettingsDialog::checkIfRestartRequired()
     mbox.setText("Restart is required for the changes to take effect.");
     mbox.exec();
 
-    // FIXME: Kill the app; then restart it.
-    //
-    // - This may or may not be the way to get rid of this, but for the
-    //   moment we use it as a "the user has been notified they must restart
-    //   the application" flag.
     settings->markRequiresRestart(false);
 }

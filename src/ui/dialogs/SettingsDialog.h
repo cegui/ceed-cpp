@@ -15,6 +15,10 @@ public:
 
     explicit SettingsDialog(QWidget *parent = nullptr);
 
+public slots:
+
+    virtual void reject() override;
+
 private slots:
 
     void onButtonBoxClicked(QAbstractButton* button);

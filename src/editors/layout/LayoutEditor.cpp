@@ -254,10 +254,8 @@ void LayoutEditor::createSettings(Settings& mgr)
     auto catImageset = mgr.createCategory("layout", "Layout editing");
     auto secVisual = catImageset->createSection("visual", "Visual editing");
 
-    // FIXME: Only applies to newly switched to visual modes!
     SettingsEntryPtr entry(new SettingsEntry(*secVisual, "continuous_rendering", false, "Continuous rendering",
-                                             "Check this if you are experiencing redraw issues (your skin contains an idle animation or such)."
-                                             "\nOnly applies to newly switched to visual modes so switch to Code mode or back or restart the application for this to take effect.",
+                                             "Check this if you are experiencing redraw issues (your skin contains an idle animation or such).",
                                              "checkbox", false, -1));
     secVisual->addEntry(std::move(entry));
 
@@ -318,20 +316,17 @@ void LayoutEditor::createSettings(Settings& mgr)
                                   "colour", false, 8));
     secVisual->addEntry(std::move(entry));
 
-    // TODO: Full restart is not actually needed, just a refresh on all layout visual editing modes
     entry.reset(new SettingsEntry(*secVisual, "hide_deadend_autowidgets", true, "Hide deadend auto widgets",
                                   "Should auto widgets with no non-auto widgets descendants be hidden in the widget hierarchy?",
-                                  "checkbox", true, 9));
+                                  "checkbox", false, 9));
     secVisual->addEntry(std::move(entry));
 
-    // FIXME: Only applies to newly refreshed visual modes!
     entry.reset(new SettingsEntry(*secVisual, "auto_widgets_selectable", false, "Make auto widgets selectable",
                                   "Auto widgets are usually handled by LookNFeel and except in very special circumstances, you don't want to "
                                   "deal with them at all. Only for EXPERT use! Will make CEED crash in cases where you don't know what you are doing!",
                                   "checkbox", false, 10));
     secVisual->addEntry(std::move(entry));
 
-    // FIXME: Only applies to newly refreshed visual modes!
     entry.reset(new SettingsEntry(*secVisual, "auto_widgets_show_outline", false, "Show outline of auto widgets",
                                   "Auto widgets are usually handled by LookNFeel and except in very special circumstances, you don't want to "
                                   "deal with them at all. Only use if you know what you are doing! This might clutter the interface a lot.",
