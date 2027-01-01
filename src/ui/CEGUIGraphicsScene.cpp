@@ -7,8 +7,6 @@
 #include <CEGUI/System.h>
 #include <CEGUI/Renderer.h>
 #include <CEGUI/GUIContext.h>
-#include <CEGUI/GlobalEventSet.h>
-#include <CEGUI/Window.h>
 #include <CEGUI/FontManager.h>
 #include <CEGUI/Logger.h>
 #include "src/cegui/CEGUIUtils.h"
@@ -65,22 +63,8 @@ CEGUIGraphicsScene::CEGUIGraphicsScene(QObject* parent, float width, float heigh
     syncCEGUIDisplaySize();
     CEGUIManager::Instance().doneOpenGLContextCurrent();
 
-    auto& globalEvents = CEGUI::GlobalEventSet::getSingleton();
-    _elementMovedConnection = globalEvents.subscribeEvent(CEGUI::Element::EventNamespace + '/' + CEGUI::Element::EventMoved,
-                                                          CEGUI::Event::Subscriber(&CEGUIGraphicsScene::onCEGUIElementTransformed, this));
-    _elementRotatedConnection = globalEvents.subscribeEvent(CEGUI::Element::EventNamespace + '/' + CEGUI::Element::EventRotated,
-                                                            CEGUI::Event::Subscriber(&CEGUIGraphicsScene::onCEGUIElementTransformed, this));
-
     // Finish the pending scene update now, because Qt 6 asserts if it is still pending in a hidden view
     QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
-}
-
-// CEGUI does not mark the context as dirty for a window that is only moved or rotated
-bool CEGUIGraphicsScene::onCEGUIElementTransformed(const CEGUI::EventArgs& args)
-{
-    auto window = dynamic_cast<CEGUI::Window*>(static_cast<const CEGUI::ElementEventArgs&>(args).element);
-    if (ceguiContext && window && window->getGUIContextPtr() == ceguiContext) ceguiContext->markAsDirty();
-    return false;
 }
 
 CEGUIGraphicsScene::~CEGUIGraphicsScene()
@@ -164,19 +148,17 @@ void CEGUIGraphicsScene::injectCEGUITime()
     }
 }
 
-// CEGUI does not mark the context as dirty for its cursor
-static const CEGUI::Image* getVisibleCursor(const CEGUI::GUIContext& context)
-{
-    return context.isCursorVisible() ? context.getCursorImage() : nullptr;
-}
-
-bool CEGUIGraphicsScene::isCEGUIRedrawNeeded() const
+bool CEGUIGraphicsScene::needsCEGUIRedraw() const
 {
     if (!ceguiContext) return false;
-    if (ceguiContext->isDirty()) return true;
+    if (!_fbo || _fbo->size() != QSize(static_cast<int>(contextWidth), static_cast<int>(contextHeight)))
+        return true;
 
-    const auto cursor = getVisibleCursor(*ceguiContext);
-    return cursor != _drawnCursorImage || (cursor && ceguiContext->getCursorPosition() != _drawnCursorPosition);
+    auto& system = CEGUI::System::getSingleton();
+    if (system.getRenderer()->getDisplaySize() != CEGUI::Sizef(contextWidth, contextHeight))
+        return true;
+
+    return ceguiContext->isRedrawNeeded();
 }
 
 // Renders CEGUI context to texture using FBO. All shared contexts can then access FBO texture.
@@ -184,7 +166,6 @@ void CEGUIGraphicsScene::drawCEGUIContextOffscreen()
 {
     if (!ceguiContext) return;
 
-    injectCEGUITime();
     drawCEGUIContextInternal();
     CEGUIManager::Instance().doneOpenGLContextCurrent();
 }
@@ -334,9 +315,6 @@ void CEGUIGraphicsScene::drawCEGUIContextInternal()
             reportRenderingError(e.what(), _lastRenderingError);
         }
         renderer->endRendering();
-
-        _drawnCursorImage = getVisibleCursor(*ceguiContext);
-        _drawnCursorPosition = ceguiContext->getCursorPosition();
 
         _fbo->release();
     }

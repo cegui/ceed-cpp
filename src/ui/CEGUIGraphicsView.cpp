@@ -91,19 +91,24 @@ void CEGUIGraphicsView::drawBackground(QPainter* painter, const QRectF&)
     painter->setBrush(checkerboardBrush);
     painter->drawRect(viewportRect);
 
-    // Store view's OpenGL context
+    ceguiScene->injectCEGUITime();
+    if (ceguiScene->needsCEGUIRedraw())
+    {
+        // Store view's OpenGL context
+        QOpenGLContext* currContext = QOpenGLContext::currentContext();
+        QSurface* currSurface = currContext->surface();
+        currContext->doneCurrent();
+
+        // The main part of CEGUI rendering. Note that it is rendered in an OpenGL context
+        // where its resources are created, since some of them aren't shareable (like VAOs).
+        // Resulting texture is shared instead and is blitted to screen in view's context.
+        ceguiScene->drawCEGUIContextOffscreen();
+
+        // Restore view's OpenGL context
+        currContext->makeCurrent(currSurface);
+    }
+
     QOpenGLContext* currContext = QOpenGLContext::currentContext();
-    QSurface* currSurface = currContext->surface();
-    currContext->doneCurrent();
-
-    // The main part of CEGUI rendering. Note that it is rendered in an OpenGL context
-    // where its resources are created, since some of them aren't shareable (like VAOs).
-    // Resulting texture is shared instead and is blitted to screen in view's context.
-    ceguiScene->drawCEGUIContextOffscreen();
-
-    // Restore view's OpenGL context
-    currContext->makeCurrent(currSurface);
-
     painter->beginNativePainting();
 
     // Restore parameters possibly affected by CEGUI renderer and prepare to blitting
@@ -137,7 +142,7 @@ void CEGUIGraphicsView::onFrameTimer()
     ceguiScene->injectCEGUITime();
 
     // Updating the whole scene would also queue item updates that Qt can leave pending for a hidden tab
-    if (ceguiScene->isCEGUIRedrawNeeded())
+    if (ceguiScene->getCEGUIContext()->isRedrawNeeded())
         viewport()->update();
     else
         _frameTimer.start();
