@@ -1264,7 +1264,6 @@ void LayoutScene::setAnchorValues(float minX, float maxX, float minY, float maxY
 }
 
 // TODO: snap to the parent rect? as setting?
-// FIXME: when snapping to edge of self with Shift, handle dragging is not smooth
 void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool moveOpposite)
 {
     float minX, maxX, minY, maxY;
@@ -1276,6 +1275,8 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
         newPos = item->pos();
         return;
     }
+
+    const bool preserveEffectiveSize = !(QApplication::keyboardModifiers() & Qt::ControlModifier);
 
     // Snap to siblings (before limiting to ensure that limits are respected)
 
@@ -1295,6 +1296,8 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
         for (QGraphicsItem* sibling : siblings)
         {
             const bool isSelf = (_anchorTarget == sibling);
+            // Skip own edges when Ctrl resizes the widget with the anchor so snapping does not chase a moving edge
+            if (isSelf && !preserveEffectiveSize) continue;
             auto siblingManipulator = dynamic_cast<LayoutManipulator*>(sibling);
             if (!siblingManipulator) continue;
 
@@ -1449,7 +1452,6 @@ void LayoutScene::anchorHandleMoved(QGraphicsItem* item, QPointF& newPos, bool m
     if (!_anchorTarget->resizeInProgress())
         _anchorTarget->beginResizing(*item);
 
-    const bool preserveEffectiveSize = !(QApplication::keyboardModifiers() & Qt::ControlModifier);
     _anchorTarget->setAnchors(minX, maxX, minY, maxY, preserveEffectiveSize);
 
     updateAnchorItems(item);

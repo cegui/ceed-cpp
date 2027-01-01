@@ -58,7 +58,6 @@ CEGUIProjectItem::CEGUIProjectItem(CEGUIProject* project)
     : _project(project)
 {
     setType(Type::Unknown);
-    project->setModified(); // FIXME: bad place, requires hack in CEGUIProject constructor
 }
 
 CEGUIProjectItem::~CEGUIProjectItem()
@@ -105,8 +104,7 @@ void CEGUIProjectItem::loadFromElement(const QDomElement& xml)
     }
     else
     {
-        // TODO: error "Unknown item type '%s'"
-        assert(false);
+        qWarning("Unknown CEGUI project item type '%s'", qUtf8Printable(typeString));
     }
 }
 
@@ -167,15 +165,13 @@ void CEGUIProjectItem::setPath(const QString& path)
         }
         case Type::Folder:
         {
-            // A hack to cause folders appear first when sorted
-            // TODO: Override the sorting method and make this work more cleanly
-            setText(" " + path);
+            setText(path);
             setIcon(QIcon(":/icons/project_items/folder.png"));
             break;
         }
         default:
         {
-            assert(false); // TODO: error
+            qWarning("CEGUIProjectItem::setPath called with unknown item type");
             return;
         }
     }

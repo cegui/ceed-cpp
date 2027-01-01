@@ -188,20 +188,28 @@ void CEGUIGraphicsView::mouseMoveEvent(QMouseEvent* event)
         auto ctx = static_cast<CEGUIGraphicsScene*>(scene())->getCEGUIContext();
         ctx->setCursorVisible(true);
         handled = ctx->injectMousePosition(static_cast<float>(point.x()), static_cast<float>(point.y()));
+        if (!(event->buttons() & Qt::MiddleButton))
+        {
+            event->accept();
+            return;
+        }
     }
 
     if (!handled) ResizableGraphicsView::mouseMoveEvent(event);
 }
 
-// FIXME: Somehow, if you drag on the Live preview in layout editing on Linux, it drag moves the whole window
 void CEGUIGraphicsView::mousePressEvent(QMouseEvent* event)
 {
-    // Process CEGUI input
+    // Process CEGUI input; accept non-middle clicks so empty-area drags do not move the window on Linux
     if (_injectInput)
     {
         auto ctx = static_cast<CEGUIGraphicsScene*>(scene())->getCEGUIContext();
         auto button = CEGUIUtils::qtMouseButtonToMouseButton(event->button());
-        if (ctx->injectMouseButtonDown(button)) return;
+        if (ctx->injectMouseButtonDown(button) || event->button() != Qt::MiddleButton)
+        {
+            event->accept();
+            return;
+        }
     }
 
     // Process middle button drag-scrolling
@@ -221,7 +229,11 @@ void CEGUIGraphicsView::mouseReleaseEvent(QMouseEvent* event)
     {
         auto ctx = static_cast<CEGUIGraphicsScene*>(scene())->getCEGUIContext();
         auto button = CEGUIUtils::qtMouseButtonToMouseButton(event->button());
-        if (ctx->injectMouseButtonUp(button)) return;
+        if (ctx->injectMouseButtonUp(button) || event->button() != Qt::MiddleButton)
+        {
+            event->accept();
+            return;
+        }
     }
 
     // Process middle button drag-scrolling

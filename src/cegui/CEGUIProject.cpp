@@ -24,7 +24,6 @@ CEGUIProject::CEGUIProject()
 
     // NB: we must not delete it, Qt does this for us
     setItemPrototype(new CEGUIProjectItem(this));
-    changed = false; // HACK, see CEGUIProjectItem constructor
 }
 
 CEGUIProject::~CEGUIProject()
@@ -71,6 +70,7 @@ bool CEGUIProject::loadFromFile(const QString& fileName)
     xmlSchemasPath = QDir::cleanPath(xmlRoot.attribute("xmlSchemasPath", "./xml_schemas"));
     //???animations?
 
+    const bool wasModified = changed;
     auto xmlItem = xmlRoot.firstChildElement("Items").firstChildElement("Item");
     while (!xmlItem.isNull())
     {
@@ -80,6 +80,7 @@ bool CEGUIProject::loadFromFile(const QString& fileName)
 
         xmlItem = xmlItem.nextSiblingElement("Item");
     }
+    changed = wasModified;
 
     return true;
 }

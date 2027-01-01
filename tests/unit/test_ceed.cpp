@@ -121,6 +121,7 @@ private slots:
 
         CEGUIProject loaded;
         QVERIFY(loaded.loadFromFile(projectPath));
+        QVERIFY(!loaded.isModified());
         QCOMPARE(loaded.uuid, saved.uuid);
         QCOMPARE(loaded.getDefaultResolution(), QSize(1920, 1080));
         QCOMPARE(loaded.getDefaultResolutionString(), QString("1920x1080"));
@@ -135,6 +136,7 @@ private slots:
         auto loadedFolder = static_cast<CEGUIProjectItem*>(loaded.item(1));
         QCOMPARE(loadedFolder->getType(), CEGUIProjectItem::Type::Folder);
         QCOMPARE(loadedFolder->getPath(), QString("HUD"));
+        QCOMPARE(loadedFolder->text(), QString("HUD"));
         QCOMPARE(loadedFolder->rowCount(), 1);
         auto loadedNested = static_cast<CEGUIProjectItem*>(loadedFolder->child(0));
         QCOMPARE(loadedNested->getPath(), QString("layouts/Hud.layout"));
