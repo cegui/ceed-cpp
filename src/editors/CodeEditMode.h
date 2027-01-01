@@ -28,6 +28,7 @@ public:
     virtual void refreshFromVisual();
     virtual bool propagateToVisual();
     void setCodeWithoutUndoHistory(const QString& code);
+    void applyPatchWithoutUndoHistory(int position, int removeCount, const QString& insertText);
 
 protected slots:
 
@@ -55,14 +56,12 @@ protected:
     int lastCursorSelectionStart = 0;
 };
 
-// Undo command for code edit mode.
-// TODO: Extremely memory hungry implementation for now, I have to figure out how to use my own
-// QUndoStack with QTextDocument in the future to fix this.
+// Stores a minimal text patch per edit instead of full document copies
 class CodeEditModeCommand : public QUndoCommand
 {
 public:
 
-    CodeEditModeCommand(CodeEditMode& owner, const QString& oldText, const QString& newText, int totalChange);
+    CodeEditModeCommand(CodeEditMode& owner, int position, QString removedText, QString addedText);
 
     virtual void undo() override;
     virtual void redo() override;
@@ -74,9 +73,10 @@ public:
 protected:
 
     CodeEditMode& _owner;
-    QString _oldText;
-    QString _newText;
-    int _totalChange;
+    int _position = 0;
+    QString _removedText;
+    QString _addedText;
+    int _totalChange = 0;
     bool _dryRun = true;
 };
 

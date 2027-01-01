@@ -2,6 +2,7 @@
 #include "qmessagebox.h"
 #include "qscrollbar.h"
 #include <qevent.h>
+#include <algorithm>
 
 CodeEditMode::CodeEditMode(MultiModeEditor& editor)
     : IEditMode(editor)
@@ -90,18 +91,46 @@ void CodeEditMode::setCodeWithoutUndoHistory(const QString& code)
 {
     ignoreUndoCommands = true;
     setPlainText(code);
+    lastUndoText = document()->toPlainText();
+    ignoreUndoCommands = false;
+}
+
+void CodeEditMode::applyPatchWithoutUndoHistory(int position, int removeCount, const QString& insertText)
+{
+    ignoreUndoCommands = true;
+    QTextCursor cursor(document());
+    cursor.setPosition(position);
+    if (removeCount > 0)
+        cursor.setPosition(position + removeCount, QTextCursor::KeepAnchor);
+    cursor.insertText(insertText);
+    setTextCursor(cursor);
+    lastUndoText = document()->toPlainText();
     ignoreUndoCommands = false;
 }
 
 void CodeEditMode::slot_contentsChange(int /*position*/, int charsRemoved, int charsAdded)
 {
-    if (!ignoreUndoCommands)
+    if (charsRemoved == 0 && charsAdded == 0) return;
+
+    const QString newText = document()->toPlainText();
+    if (!ignoreUndoCommands && newText != lastUndoText)
     {
-        int totalChange = charsRemoved + charsAdded;
-        _editor.getUndoStack()->push(new CodeEditModeCommand(*this, lastUndoText, toPlainText(), totalChange));
+        qsizetype prefix = 0;
+        const qsizetype minLen = std::min(lastUndoText.size(), newText.size());
+        while (prefix < minLen && lastUndoText[prefix] == newText[prefix])
+            ++prefix;
+
+        qsizetype suffix = 0;
+        while (suffix < minLen - prefix &&
+               lastUndoText[lastUndoText.size() - 1 - suffix] == newText[newText.size() - 1 - suffix])
+            ++suffix;
+
+        QString removed = lastUndoText.mid(prefix, lastUndoText.size() - prefix - suffix);
+        QString added = newText.mid(prefix, newText.size() - prefix - suffix);
+        _editor.getUndoStack()->push(new CodeEditModeCommand(*this, static_cast<int>(prefix), std::move(removed), std::move(added)));
     }
 
-    lastUndoText = document()->toPlainText();
+    lastUndoText = newText;
 }
 
 //---------------------------------------------------------------------
@@ -142,11 +171,12 @@ bool ViewRestoringCodeEditMode::propagateToVisual()
 
 //---------------------------------------------------------------------
 
-CodeEditModeCommand::CodeEditModeCommand(CodeEditMode& owner, const QString& oldText, const QString& newText, int totalChange)
+CodeEditModeCommand::CodeEditModeCommand(CodeEditMode& owner, int position, QString removedText, QString addedText)
     : _owner(owner)
-    , _oldText(oldText)
-    , _newText(newText)
-    , _totalChange(totalChange)
+    , _position(position)
+    , _removedText(std::move(removedText))
+    , _addedText(std::move(addedText))
+    , _totalChange(static_cast<int>(_removedText.size() + _addedText.size()))
 {
     refreshText();
 }
@@ -154,13 +184,13 @@ CodeEditModeCommand::CodeEditModeCommand(CodeEditMode& owner, const QString& old
 void CodeEditModeCommand::undo()
 {
     QUndoCommand::undo();
-    _owner.setCodeWithoutUndoHistory(_oldText);
+    _owner.applyPatchWithoutUndoHistory(_position, static_cast<int>(_addedText.size()), _removedText);
 }
 
 void CodeEditModeCommand::redo()
 {
     if (!_dryRun)
-        _owner.setCodeWithoutUndoHistory(_newText);
+        _owner.applyPatchWithoutUndoHistory(_position, static_cast<int>(_removedText.size()), _addedText);
 
     _dryRun = false;
 
@@ -172,24 +202,38 @@ int CodeEditModeCommand::id() const
     return 1000 + 1;
 }
 
-// FIXME: need compact undo/redo, not the whole text saving. See QTextEdit source code. For 1.x release?
 bool CodeEditModeCommand::mergeWith(const QUndoCommand* other)
 {
     const CodeEditModeCommand* otherCmd = dynamic_cast<const CodeEditModeCommand*>(other);
-    assert(&_owner == &otherCmd->_owner);
+    if (!otherCmd || &_owner != &otherCmd->_owner) return false;
 
-    // Slice changes by 64 chars for now, can change
-    if (_totalChange + otherCmd->_totalChange < 64)
+    if (_totalChange + otherCmd->_totalChange >= 64) return false;
+
+    // Merge consecutive typing, backspace, or forward delete
+    if (_removedText.isEmpty() && otherCmd->_removedText.isEmpty() &&
+        otherCmd->_position == _position + static_cast<int>(_addedText.size()))
     {
-        _totalChange += otherCmd->_totalChange;
-        _newText = otherCmd->_newText;
-
-        refreshText();
-
-        return true;
+        _addedText += otherCmd->_addedText;
+    }
+    else if (_addedText.isEmpty() && otherCmd->_addedText.isEmpty() &&
+             otherCmd->_position + static_cast<int>(otherCmd->_removedText.size()) == _position)
+    {
+        _position = otherCmd->_position;
+        _removedText.prepend(otherCmd->_removedText);
+    }
+    else if (_addedText.isEmpty() && otherCmd->_addedText.isEmpty() &&
+             otherCmd->_position == _position)
+    {
+        _removedText.append(otherCmd->_removedText);
+    }
+    else
+    {
+        return false;
     }
 
-    return false;
+    _totalChange += otherCmd->_totalChange;
+    refreshText();
+    return true;
 }
 
 void CodeEditModeCommand::refreshText()
