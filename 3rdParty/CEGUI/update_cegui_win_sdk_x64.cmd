@@ -24,8 +24,10 @@ xcopy /S /Y /Q /I "%src_bin_folder%\CEGUISILLYImageCodec_d.dll" ".\bin\debug\"
 
 rem CEGUI Libs
 xcopy /S /Y /Q /I "%src_lib_folder%\CEGUIBase-9999.lib" ".\lib\"
+xcopy /S /Y /Q /I "%src_lib_folder%\CEGUICommonDialogs-9999.lib" ".\lib\"
 xcopy /S /Y /Q /I "%src_lib_folder%\CEGUIOpenGLRenderer-9999.lib" ".\lib\"
 xcopy /S /Y /Q /I "%src_lib_folder%\CEGUIBase-9999_d.lib" ".\lib\"
+xcopy /S /Y /Q /I "%src_lib_folder%\CEGUICommonDialogs-9999_d.lib" ".\lib\"
 xcopy /S /Y /Q /I "%src_lib_folder%\CEGUIOpenGLRenderer-9999_d.lib" ".\lib\"
 
 rem CEGUI Dependency Includes
