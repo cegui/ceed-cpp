@@ -175,25 +175,18 @@ void CEGUIProject::unload()
     // Was empty in the original CEED
 }
 
-// Performs base directory and resource directories sanity check, raises IOError in case of a failure
+// Checks that the base and resource directories exist
 bool CEGUIProject::checkAllDirectories() const
 {
-    // Check the base directory
     if (!QFileInfo(getAbsolutePathOf("")).isDir())
-    {
-        // raise IOError("Base directory '%s' isn't a directory or isn't accessible." % (self.getAbsolutePathOf("")))
         return false;
-    }
 
     const QString categories[] = { "imagesets", "fonts", "looknfeels", "schemes", "layouts", "xml_schemas" };
     for (const auto& resourceCategory : categories)
     {
         QString directoryPath = getResourceFilePath("", resourceCategory);
         if (!QFileInfo(directoryPath).isDir())
-        {
-            // raise IOError("Resource directory '%s' for resources of type '%s' isn't a directory or isn't accessible" % (directoryPath, resourceCategory))
             return false;
-        }
     }
 
     return true;

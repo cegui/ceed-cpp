@@ -24,7 +24,7 @@
 #include <CEGUI/WindowManager.h>
 
 LayoutEditor::LayoutEditor(const QString& filePath)
-    : MultiModeEditor(/*layout_compatibility.manager, */ filePath)
+    : MultiModeEditor(filePath)
 {
     visualMode = new LayoutVisualMode(*this);
     tabs.addTab(visualMode, "Visual");
@@ -470,9 +470,6 @@ QString LayoutEditorFactory::layoutFileTypesDescription()
 
 QStringList LayoutEditorFactory::layoutFileExtensions()
 {
-    /*
-        extensions = layout_compatibility.manager.getAllPossibleExtensions()
-    */
     return { "layout" };
 }
 

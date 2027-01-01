@@ -42,7 +42,7 @@ class MultiModeEditor : public EditorBase
 {
 public:
 
-    MultiModeEditor(/*compatibilityManager, */ const QString& filePath);
+    MultiModeEditor(const QString& filePath);
 
     virtual void initialize() override;
     virtual void activate(MainWindow& mainWindow) override;

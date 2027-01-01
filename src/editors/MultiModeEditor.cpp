@@ -26,7 +26,7 @@ void IEditMode::disconnectAllConnections()
 
 //---------------------------------------------------------------------
 
-MultiModeEditor::MultiModeEditor(/*compatibilityManager, */ const QString& filePath)
+MultiModeEditor::MultiModeEditor(const QString& filePath)
     : EditorBase(filePath, true)
 {
     assert(undoStack);

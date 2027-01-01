@@ -398,7 +398,7 @@ bool CEGUIManager::syncProjectToCEGUIInstance()
 
     makeOpenGLContextCurrent();
 
-    // We will load resources manually to be able to use the compatibility layer machinery
+    // Load scheme resources manually to report progress for each step
     CEGUI::SchemeManager::getSingleton().setAutoLoadResources(false);
 
     bool result = true;
@@ -415,72 +415,15 @@ bool CEGUIManager::syncProjectToCEGUIInstance()
         {
             updateProgress(schemeFile, "Parsing the scheme file");
 
-            /*
-            auto schemeResourceGroup = CEGUIUtils::stringToQString(CEGUI::Scheme::getDefaultResourceGroup());
-            auto schemeFilePath = currentProject->getResourceFilePath(schemeFile, schemeResourceGroup.c_str());
-
-            rawData = open(schemeFile, "r").read()
-            rawDataType = scheme_compatibility.manager.EditorNativeType
-
-            try:
-                rawDataType = scheme_compatibility.manager.guessType(rawData, schemeFile)
-
-            except compatibility.NoPossibleTypesError:
-                QtGui.QMessageBox.warning(None, "Scheme doesn't match any known data type", "The scheme '%s' wasn't recognised by CEED as any scheme data type known to it. Please check that the data isn't corrupted. CEGUI instance synchronisation aborted!" % (schemeFile))
-                return
-
-            except compatibility.MultiplePossibleTypesError as e:
-                suitableVersion = scheme_compatibility.manager.getSuitableDataTypeForCEGUIVersion(project.CEGUIVersion)
-
-                if suitableVersion not in e.possibleTypes:
-                    QtGui.QMessageBox.warning(None, "Incorrect scheme data type", "The scheme '%s' checked out as some potential data types, however not any of these is suitable for your project's target CEGUI version '%s', please check your project settings! CEGUI instance synchronisation aborted!" % (schemeFile, suitableVersion))
-                    return
-
-                rawDataType = suitableVersion
-
-            nativeData = scheme_compatibility.manager.transform(rawDataType, scheme_compatibility.manager.EditorNativeType, rawData)
-            scheme = CEGUI::SchemeManager::getSingleton().createFromString(nativeData)
-            */
-
             CEGUI::Scheme& scheme = CEGUI::SchemeManager::getSingleton().createFromFile(CEGUIUtils::qStringToString(schemeFile));
 
-            // NOTE: This is very CEGUI implementation specific unfortunately!
-            //       However I am not really sure how to do this any better.
             updateProgress(schemeFile, "Loading XML imagesets");
 
             auto xmlImagesetIterator = scheme.getXMLImagesets();
             while (!xmlImagesetIterator.isAtEnd())
             {
                 auto loadableUIElement = xmlImagesetIterator.getCurrentValue();
-
-                /*
-                imagesetFilePath = project.getResourceFilePath(loadableUIElement.filename, loadableUIElement.resourceGroup if loadableUIElement.resourceGroup != "" else CEGUI::ImageManager.getImagesetDefaultResourceGroup())
-                imagesetRawData = open(imagesetFilePath, "r").read()
-                imagesetRawDataType = imageset_compatibility.manager.EditorNativeType
-
-                try:
-                    imagesetRawDataType = imageset_compatibility.manager.guessType(imagesetRawData, imagesetFilePath)
-
-                except compatibility.NoPossibleTypesError:
-                    QtGui.QMessageBox.warning(None, "Imageset doesn't match any known data type", "The imageset '%s' wasn't recognised by CEED as any imageset data type known to it. Please check that the data isn't corrupted. CEGUI instance synchronisation aborted!" % (imagesetFilePath))
-                    return
-
-                except compatibility.MultiplePossibleTypesError as e:
-                    suitableVersion = imageset_compatibility.manager.getSuitableDataTypeForCEGUIVersion(project.CEGUIVersion)
-
-                    if suitableVersion not in e.possibleTypes:
-                        QtGui.QMessageBox.warning(None, "Incorrect imageset data type", "The imageset '%s' checked out as some potential data types, however none of these is suitable for your project's target CEGUI version '%s', please check your project settings! CEGUI instance synchronisation aborted!" % (imagesetFilePath, suitableVersion))
-                        return
-
-                    imagesetRawDataType = suitableVersion
-
-                imagesetNativeData = imageset_compatibility.manager.transform(imagesetRawDataType, imageset_compatibility.manager.EditorNativeType, imagesetRawData)
-
-                CEGUI::ImageManager::getSingleton().loadImagesetFromString(imagesetNativeData)
-                */
-
                 CEGUI::ImageManager::getSingleton().loadImageset(loadableUIElement.filename, loadableUIElement.resourceGroup);
-
                 ++xmlImagesetIterator;
             }
 
@@ -494,35 +437,7 @@ bool CEGUIManager::syncProjectToCEGUIInstance()
             while (!fontIterator.isAtEnd())
             {
                 auto loadableUIElement = fontIterator.getCurrentValue();
-
-                /*
-                fontFilePath = project.getResourceFilePath(loadableUIElement.filename, loadableUIElement.resourceGroup if loadableUIElement.resourceGroup != "" else CEGUI::Font.getDefaultResourceGroup())
-                fontRawData = open(fontFilePath, "r").read()
-                fontRawDataType = font_compatibility.manager.EditorNativeType
-
-                try:
-                    fontRawDataType = font_compatibility.manager.guessType(fontRawData, fontFilePath)
-
-                except compatibility.NoPossibleTypesError:
-                    QtGui.QMessageBox.warning(None, "Font doesn't match any known data type", "The font '%s' wasn't recognised by CEED as any font data type known to it. Please check that the data isn't corrupted. CEGUI instance synchronisation aborted!" % (fontFilePath))
-                    return
-
-                except compatibility.MultiplePossibleTypesError as e:
-                    suitableVersion = font_compatibility.manager.getSuitableDataTypeForCEGUIVersion(project.CEGUIVersion)
-
-                    if suitableVersion not in e.possibleTypes:
-                        QtGui.QMessageBox.warning(None, "Incorrect font data type", "The font '%s' checked out as some potential data types, however none of these is suitable for your project's target CEGUI version '%s', please check your project settings! CEGUI instance synchronisation aborted!" % (fontFilePath, suitableVersion))
-                        return
-
-                    fontRawDataType = suitableVersion
-
-                fontNativeData = font_compatibility.manager.transform(fontRawDataType, font_compatibility.manager.EditorNativeType, fontRawData)
-
-                CEGUI::FontManager::getSingleton().createFromString(fontNativeData)
-                */
-
                 CEGUI::FontManager::getSingleton().createFromFile(loadableUIElement.filename, loadableUIElement.resourceGroup);
-
                 ++fontIterator;
             }
 
@@ -532,34 +447,7 @@ bool CEGUIManager::syncProjectToCEGUIInstance()
             while (!looknfeelIterator.isAtEnd())
             {
                 auto loadableUIElement = looknfeelIterator.getCurrentValue();
-
-                /*
-                looknfeelFilePath = project.getResourceFilePath(loadableUIElement.filename, loadableUIElement.resourceGroup if loadableUIElement.resourceGroup != "" else CEGUI::WidgetLookManager.getDefaultResourceGroup())
-                looknfeelRawData = open(looknfeelFilePath, "r").read()
-                looknfeelRawDataType = looknfeel_compatibility.manager.EditorNativeType
-                try:
-                    looknfeelRawDataType = looknfeel_compatibility.manager.guessType(looknfeelRawData, looknfeelFilePath)
-
-                except compatibility.NoPossibleTypesError:
-                    QtGui.QMessageBox.warning(None, "LookNFeel doesn't match any known data type", "The looknfeel '%s' wasn't recognised by CEED as any looknfeel data type known to it. Please check that the data isn't corrupted. CEGUI instance synchronisation aborted!" % (looknfeelFilePath))
-                    return
-
-                except compatibility.MultiplePossibleTypesError as e:
-                    suitableVersion = looknfeel_compatibility.manager.getSuitableDataTypeForCEGUIVersion(project.CEGUIVersion)
-
-                    if suitableVersion not in e.possibleTypes:
-                        QtGui.QMessageBox.warning(None, "Incorrect looknfeel data type", "The looknfeel '%s' checked out as some potential data types, however none of these is suitable for your project's target CEGUI version '%s', please check your project settings! CEGUI instance synchronisation aborted!" % (looknfeelFilePath, suitableVersion))
-                        return
-
-                    looknfeelRawDataType = suitableVersion
-
-                looknfeelNativeData = looknfeel_compatibility.manager.transform(looknfeelRawDataType, looknfeel_compatibility.manager.EditorNativeType, looknfeelRawData)
-
-                CEGUI::WidgetLookManager::getSingleton().parseLookNFeelSpecificationFromString(looknfeelNativeData)
-                */
-
                 CEGUI::WidgetLookManager::getSingleton().parseLookNFeelSpecificationFromFile(loadableUIElement.filename, loadableUIElement.resourceGroup);
-
                 ++looknfeelIterator;
             }
 

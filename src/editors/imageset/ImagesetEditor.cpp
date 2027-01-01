@@ -18,7 +18,7 @@
 #include <qxmlstream.h>
 
 ImagesetEditor::ImagesetEditor(const QString& filePath)
-    : MultiModeEditor(/*imageset_compatibility.manager, */ filePath)
+    : MultiModeEditor(filePath)
 {
     visualMode = new ImagesetVisualMode(*this);
     tabs.addTab(visualMode, "Visual");
@@ -251,9 +251,6 @@ QString ImagesetEditorFactory::imagesetFileTypesDescription()
 
 QStringList ImagesetEditorFactory::imagesetFileExtensions()
 {
-    /*
-        extensions = imageset_compatibility.manager.getAllPossibleExtensions()
-    */
     return { "imageset" };
 }
 

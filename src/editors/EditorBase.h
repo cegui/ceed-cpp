@@ -30,7 +30,7 @@ public:
         Conflict    // Our editor is out of sync and waits for the user to resolve state
     };
 
-    EditorBase(/*compatibilityManager, */ const QString& filePath, bool createUndoStack = false);
+    EditorBase(const QString& filePath, bool createUndoStack = false);
     virtual ~EditorBase();
 
     virtual void initialize();
