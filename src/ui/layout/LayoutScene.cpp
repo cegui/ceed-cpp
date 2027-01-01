@@ -750,6 +750,9 @@ void LayoutScene::selectParent()
 void LayoutScene::onManipulatorRemoved(LayoutManipulator* manipulator)
 {
     if (_anchorTarget == manipulator) _anchorTarget = nullptr;
+    if (_anchorSnapTarget == manipulator) _anchorSnapTarget = nullptr;
+    if (_contextMenuWidget == manipulator) _contextMenuWidget = nullptr;
+    if (_dragDropTarget == manipulator) _dragDropTarget = nullptr;
 }
 
 void LayoutScene::onManipulatorUpdatedFromWidget(LayoutManipulator* manipulator)
@@ -2041,15 +2044,6 @@ void LayoutScene::contextMenuEvent(QGraphicsSceneContextMenuEvent* event)
 
     // Menu is shown for the current selection
     _contextMenu->popup(event->screenPos());
-
-    /* FIXME: it would be good to clear _contextMenuWidget but it is used in actions after this event is triggered
-    connect(_contextMenu, &QMenu::aboutToHide, [this]()
-    {
-        _contextMenuWidget = nullptr;
-        _contextMenuPos = QPoint();
-        disconnect(_contextMenu, &QMenu::aboutToHide, nullptr, nullptr);
-    });
-    */
 
     event->accept();
 }

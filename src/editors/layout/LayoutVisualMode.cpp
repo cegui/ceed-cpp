@@ -459,9 +459,21 @@ bool LayoutVisualMode::moveWidgetsInHierarchy(const QStringList& paths, const La
         parentWidget && !dynamic_cast<const CEGUI::TabControl*>(parentWidget) && !dynamic_cast<const CEGUI::ScrollablePane*>(parentWidget))
         newChildIndex = std::max(newChildIndex, CEGUIUtils::minNormalChildIndex(*parentWidget));
 
+    size_t addedChildCount = 0;
+    for (const QString& widgetPath : paths)
+    {
+        auto manipulator = scene->getManipulatorByPath(widgetPath);
+        if (!manipulator || manipulator == newParentManipulator) continue;
+        auto oldParentManipulator = dynamic_cast<LayoutManipulator*>(manipulator->parentItem());
+        if (oldParentManipulator && oldParentManipulator != newParentManipulator)
+            ++addedChildCount;
+    }
+
+    if (addedChildCount > 0 && !newParentManipulator->canAcceptChildren(addedChildCount, true))
+        return false;
+
     std::vector<LayoutMoveInHierarchyCommand::Record> records;
     std::unordered_set<QString> usedNames;
-    size_t addedChildCount = 0;
 
     for (const QString& widgetPath : paths)
     {
@@ -484,8 +496,6 @@ bool LayoutVisualMode::moveWidgetsInHierarchy(const QStringList& paths, const La
         }
         else
         {
-            ++addedChildCount;
-
             // Prevent name clashes at the new parent
             // When a name clash occurs, we suggest a new name to the user and
             // ask them to confirm it/enter their own.
@@ -561,9 +571,6 @@ bool LayoutVisualMode::moveWidgetsInHierarchy(const QStringList& paths, const La
     }
 
     if (records.empty()) return false;
-
-    // FIXME: better to calculate addedChildCount, then do this check, then suggest renaming
-    if (!newParentManipulator->canAcceptChildren(addedChildCount, true)) return false;
 
     getEditor().getUndoStack()->push(new LayoutMoveInHierarchyCommand(*this, std::move(records), newParentManipulator->getWidgetPath()));
     return true;

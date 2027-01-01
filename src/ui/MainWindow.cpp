@@ -1657,10 +1657,8 @@ bool MainWindow::focusOnProperty(QtnPropertyBase* prop, bool startEdit) const
 
     if (startEdit)
     {
-        QTimer::singleShot(0, [propertyWidget]()
+        QTimer::singleShot(0, propertyWidget, [propertyWidget]()
         {
-            // TODO: check if application is exiting!
-
             // Async to let the property delegate redraw sub-items. Otherwise will not work.
             QKeyEvent startEdit(QKeyEvent::Type::KeyPress, Qt::Key_Return, Qt::NoModifier);
             QApplication::sendEvent(propertyWidget->propertyView(), &startEdit);

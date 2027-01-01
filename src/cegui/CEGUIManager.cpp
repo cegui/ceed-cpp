@@ -40,12 +40,6 @@ public:
         if (callback) callbacks.push_back(callback);
     }
 
-    void unsubscribe(std::function<void(const CEGUI::String&, CEGUI::LoggingLevel)> /*callback*/)
-    {
-        // TODO: implement
-        assert(false);
-    }
-
     void unsubscribeAll() { callbacks.clear(); }
 
     virtual void logEvent(const CEGUI::String& message, CEGUI::LoggingLevel level = CEGUI::LoggingLevel::Standard) override
@@ -202,8 +196,6 @@ void CEGUIManager::unloadProject()
 
     // Clean resources that were potentially used with this project
     cleanCEGUIResources();
-
-    _widgetPreviewCache.clear();
 
     currentProject->unload();
     currentProject.reset();
@@ -608,6 +600,8 @@ bool CEGUIManager::syncProjectToCEGUIInstance()
 // Destroy all previous resources (if any)
 void CEGUIManager::cleanCEGUIResources()
 {
+    _widgetPreviewCache.clear();
+
     if (!initialized) return;
 
     makeOpenGLContextCurrent();

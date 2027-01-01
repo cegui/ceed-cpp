@@ -110,7 +110,7 @@ void UpdateDialog::keyPressEvent(QKeyEvent* event)
 {
     // Prevent closing by Esc
     if (event->key() != Qt::Key_Escape)
-        UpdateDialog::keyPressEvent(event);
+        QDialog::keyPressEvent(event);
 }
 
 void UpdateDialog::closeEvent(QCloseEvent* event)
