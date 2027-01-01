@@ -18,6 +18,7 @@
 #include <qdom.h>
 #include <qrubberband.h>
 #include <qlabel.h>
+#include <qopenglwidget.h>
 #include <algorithm>
 
 constexpr qreal newImageHalfSize = 25.0;
@@ -55,10 +56,7 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
         // use OpenGL for view redrawing
         // depending on the platform and hardware this may be faster or slower
 
-        // FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-        setViewport(qobject_cast<Application*>(qApp)->getMainWindow()->allocateOpenGLWidget());
-
-        //setViewport(new QOpenGLWidget());
+        setViewport(new QOpenGLWidget());
         setViewportUpdateMode(FullViewportUpdate);
     }
 
@@ -99,9 +97,6 @@ ImagesetVisualMode::ImagesetVisualMode(MultiModeEditor& editor)
 
 ImagesetVisualMode::~ImagesetVisualMode()
 {
-    // FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-    qobject_cast<Application*>(qApp)->getMainWindow()->freeOpenGLWidget(viewport());
-
     // Order matters!
     delete imagesetEntry;
     delete dockWidget;

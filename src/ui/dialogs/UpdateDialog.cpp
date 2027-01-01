@@ -164,9 +164,6 @@ void UpdateDialog::on_btnWeb_clicked()
 
 void UpdateDialog::downloadUpdate()
 {
-    // FIXME QTBUG: Qt 5.15.2 freezes in QMessageBox::question below
-    //setWindowFlags(windowFlags() & ~Qt::WindowCloseButtonHint);
-
     auto app = qobject_cast<Application*>(qApp);
 
     // Our cache is verified to be invalid, let's erase it and start clean

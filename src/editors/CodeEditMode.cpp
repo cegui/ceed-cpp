@@ -3,8 +3,6 @@
 #include "qscrollbar.h"
 #include <qevent.h>
 
-// TODO: Some highlighting and other aids
-
 CodeEditMode::CodeEditMode(MultiModeEditor& editor)
     : IEditMode(editor)
 {

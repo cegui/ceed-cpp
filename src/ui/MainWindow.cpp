@@ -50,10 +50,7 @@
 #include "QtnProperty/PropertyView.h"
 #include <qtimer.h>
 
-// FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-#include <qopenglwidget.h>
-// FIXME: read-only QLineEdit passes by Backspace and Delete, so shortcuts work when they must not
-// https://bugreports.qt.io/browse/QTBUG-89138
+// Prevent Delete and Backspace from triggering window shortcuts in read-only QLineEdits (QTBUG-89138)
 #include <qlineedit.h>
 
 // Ignores saved panel layouts from other workspace versions
@@ -219,7 +216,7 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->actionStatusbar->setChecked(statusBarVisible);
 
     _statusBarLabel = new QLabel(statusBar());
-    _statusBarLabel->setTextFormat(Qt::RichText); // FIXME QTBUG 5.15.2: non-rich text in a status bar on Win10 is broken when drag&drop
+    _statusBarLabel->setTextFormat(Qt::RichText); // Status messages use HTML markup such as bold shortcuts
     _statusBarLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // Long messages should not widen the window
     statusBar()->addWidget(_statusBarLabel, 1);
 
@@ -233,7 +230,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
 MainWindow::~MainWindow()
 {
-    // Remaining editors use the UI and the OpenGL widget pool, so destroy them first
+    // Remaining editors use the UI, so destroy them first
     disconnect(ui->tabs, nullptr, this, nullptr);
     on_tabs_currentChanged(-1);
     activeEditors.clear();
@@ -241,8 +238,7 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
-// FIXME: read-only QLineEdit passes by Backspace and Delete, so shortcuts work when they must not
-// https://bugreports.qt.io/browse/QTBUG-89138
+// Keep Delete and Backspace from triggering window shortcuts while a read-only QLineEdit has focus (QTBUG-89138)
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
     if (auto edit = dynamic_cast<QLineEdit*>(qApp->focusWidget()))
@@ -255,26 +251,6 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
     }
 
     return QMainWindow::eventFilter(obj, ev);
-}
-
-// FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-QWidget* MainWindow::allocateOpenGLWidget()
-{
-    if (!_oglPool.empty())
-    {
-        auto ret = _oglPool.back();
-        _oglPool.pop_back();
-        return ret;
-    }
-
-    return new QOpenGLWidget();
-}
-
-// FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-void MainWindow::freeOpenGLWidget(QWidget* widget)
-{
-    widget->setParent(this);
-    _oglPool.push_back(widget);
 }
 
 QMenu *MainWindow::getEditorMenu() const

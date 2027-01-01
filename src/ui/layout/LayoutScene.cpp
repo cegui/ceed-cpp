@@ -1535,9 +1535,7 @@ void LayoutScene::dragEnterEvent(QGraphicsSceneDragDropEvent* event)
     // the graphics items (manipulators in fact) have that implemented already
     if (_rootManipulator)
     {
-        // FIXME QTBUG: Qt 5.15.2 QGraphicsScene does not update some internal data and the next item
-        // dragging after Ctrl+Drag reparenting uses wrong mouse offset. A click fixes that so we emulate it.
-        // This also does the job of finalizing movement and resizing of items so that undo commands are created.
+        // Emulate a mouse release before drag-and-drop so active moves and resizes finalize and push undo commands
         if (event->source() && event->mimeData()->hasFormat("application/x-ceed-widget-paths"))
         {
             if (auto view = dynamic_cast<ResizableGraphicsView*>(event->source()->parentWidget()))

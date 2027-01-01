@@ -76,7 +76,6 @@ bool ImagesetMoveCommand::mergeWith(const QUndoCommand* other)
 
     if (_imageRecords.size() != otherCmd->_imageRecords.size()) return false;
 
-    // TODO: 50 used just for testing!
     auto combinedBiggestDelta = biggestDelta + otherCmd->biggestDelta;
     if (combinedBiggestDelta >= 50) return false;
 
@@ -167,11 +166,9 @@ bool ImagesetGeometryChangeCommand::mergeWith(const QUndoCommand* other)
 
     if (_imageRecords.size() != otherCmd->_imageRecords.size()) return false;
 
-    // TODO: 50 used just for testing!
     auto combinedBiggestMoveDelta = biggestMoveDelta + otherCmd->biggestMoveDelta;
     if (combinedBiggestMoveDelta >= 50) return false;
 
-    // TODO: 20 used just for testing!
     auto combinedBiggestResizeDelta = biggestResizeDelta + otherCmd->biggestResizeDelta;
     if (combinedBiggestResizeDelta >= 20) return false;
 
@@ -258,7 +255,6 @@ bool ImagesetOffsetMoveCommand::mergeWith(const QUndoCommand* other)
 
     if (_imageRecords.size() != otherCmd->_imageRecords.size()) return false;
 
-    // TODO: 10 used just for testing!
     auto combinedBiggestDelta = biggestDelta + otherCmd->biggestDelta;
     if (combinedBiggestDelta >= 10) return false;
 

@@ -20,11 +20,8 @@
 CEGUIGraphicsView::CEGUIGraphicsView(QWidget *parent) :
     ResizableGraphicsView(parent)
 {
-    // FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-    setViewport(qobject_cast<Application*>(qApp)->getMainWindow()->allocateOpenGLWidget());
+    setViewport(new QOpenGLWidget());
     if (helpLabel) viewport()->stackUnder(helpLabel);
-
-    //setViewport(new QOpenGLWidget());
     setViewportUpdateMode(FullViewportUpdate);
 
     setOptimizationFlags(DontAdjustForAntialiasing);
@@ -57,9 +54,6 @@ CEGUIGraphicsView::~CEGUIGraphicsView()
     vp->makeCurrent();
     delete blitter;
     vp->doneCurrent();
-
-    // FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-    qobject_cast<Application*>(qApp)->getMainWindow()->freeOpenGLWidget(viewport());
 }
 
 // FIXME: works only for the current scene because we can't catch scene change event

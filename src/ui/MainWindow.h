@@ -58,10 +58,6 @@ public:
     QAction* getActionZoomOut() const;
     QAction* getActionZoomReset() const;
 
-    // FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-    QWidget* allocateOpenGLWidget();
-    void freeOpenGLWidget(QWidget* widget);
-
     // TODO: here for now, move to more appropriate place once it is created
     bool focusOnProperty(const QString& name, bool startEdit = true) const;
     bool focusOnProperty(QtnPropertyBase* prop, bool startEdit = true) const;
@@ -133,8 +129,7 @@ private slots:
 
 private:
 
-    // FIXME: read-only QLineEdit passes by Backspace and Delete, so shortcuts work when they must not
-    // https://bugreports.qt.io/browse/QTBUG-89138
+    // Keep Delete and Backspace from triggering window shortcuts in read-only QLineEdits (QTBUG-89138)
     virtual bool eventFilter(QObject* obj, QEvent* ev) override;
 
     virtual void closeEvent(QCloseEvent* event) override;
@@ -182,9 +177,6 @@ private:
     QStringList editorFactoryFileFilters;
     std::vector<EditorBasePtr> activeEditors;
     EditorBase* currentEditor = nullptr;
-
-    // FIXME QTBUG: Qt 5.13.0 text rendering in OpenGL breaks on QOpenGLWidget delete
-    std::vector<QWidget*> _oglPool;
 };
 
 #endif // MAINWINDOW_H

@@ -227,7 +227,6 @@ QString CEGUIProject::getRelativePathOf(const QString& absPath) const
 
 QString CEGUIProject::getResourceFilePath(const QString& fileName, const QString& resourceGroup) const
 {
-    // FIXME: The whole resource provider wrapping should be done proper, see http://www.cegui.org.uk/mantis/view.php?id=552
     QString folder;
     if (resourceGroup == "imagesets")
         folder = imagesetsPath;
