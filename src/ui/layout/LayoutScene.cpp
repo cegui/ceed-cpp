@@ -428,12 +428,18 @@ void LayoutScene::updatePropertyWidgetTitle(const std::set<LayoutManipulator*>& 
     {
         auto selectedWidget = *selectedWidgets.begin();
         propertyDockWidget->setWindowTitle("Properties: " + selectedWidget->getWidgetName() + " (" + selectedWidget->getWidgetType() + ")");
-        // TODO: selectedWidget->getWidgetPath() in the header tooltip (not for the whole propertyWidget tooltip!)
+        propertyDockWidget->setProperty("titleToolTip", selectedWidget->getWidgetPath());
     }
     else if (selectedWidgets.size() > 1)
+    {
         propertyDockWidget->setWindowTitle(QString("Properties: %1 widgets").arg(selectedWidgets.size()));
+        propertyDockWidget->setProperty("titleToolTip", QString());
+    }
     else
+    {
         propertyDockWidget->setWindowTitle("Properties");
+        propertyDockWidget->setProperty("titleToolTip", QString());
+    }
 }
 
 void LayoutScene::setGeometryOfSelectedWidgets(int component, bool pixels, float value)

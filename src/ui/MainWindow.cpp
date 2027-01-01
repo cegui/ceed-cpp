@@ -45,6 +45,7 @@
 #include <qlabel.h>
 #include <qmenubar.h>
 #include <qpointer.h>
+#include <qtooltip.h>
 
 // TODO: here for now, move to more appropriate place once it is created
 #include "QtnProperty/PropertyView.h"
@@ -118,6 +119,7 @@ MainWindow::MainWindow(QWidget *parent) :
     propertyDockWidget = new QDockWidget("Properties", this);
     propertyDockWidget->setObjectName("Property dock widget");
     propertyDockWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum); // Make the dock take as much space as it can vertically
+    propertyDockWidget->installEventFilter(this);
     _propertyPanel = new PropertyPanel();
     propertyDockWidget->setWidget(_propertyPanel);
     propertyDockWidget->setVisible(false);
@@ -241,6 +243,17 @@ MainWindow::~MainWindow()
 // Keep Delete and Backspace from triggering window shortcuts while a read-only QLineEdit has focus (QTBUG-89138)
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
+    if (obj == propertyDockWidget && ev->type() == QEvent::ToolTip)
+    {
+        auto* helpEvent = static_cast<QHelpEvent*>(ev);
+        const QString tip = propertyDockWidget->property("titleToolTip").toString();
+        if (!tip.isEmpty() && propertyDockWidget->widget() && helpEvent->pos().y() < propertyDockWidget->widget()->y())
+        {
+            QToolTip::showText(helpEvent->globalPos(), tip, propertyDockWidget);
+            return true;
+        }
+    }
+
     if (auto edit = dynamic_cast<QLineEdit*>(qApp->focusWidget()))
     {
         if (edit->isReadOnly() && ev->type() == QEvent::ShortcutOverride)

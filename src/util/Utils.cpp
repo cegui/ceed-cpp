@@ -6,6 +6,8 @@
 #include <qprocess.h>
 #include <qsettings.h>
 #include <qapplication.h>
+#include <qdesktopservices.h>
+#include <qurl.h>
 #include <mz.h>
 #include <mz_strm.h>
 #include <mz_zip.h>
@@ -86,30 +88,8 @@ bool showInGraphicalShell(const QString& path)
                << QLatin1String("tell application \"Finder\" to activate");
     return QProcess::execute(QLatin1String("/usr/bin/osascript"), scriptArgs);
 #else
-    // TODO: Unix/Linux
-    // we cannot select a file here, because no file browser really supports it...
-    const QString folder = fileInfo.isDir() ? fileInfo.absoluteFilePath() : fileInfo.filePath();
-    /*
-    const QString app = UnixUtils::fileBrowser(ICore::settings());
-    QStringList browserArgs = Utils::QtcProcess::splitArgs(
-                UnixUtils::substituteFileBrowserParameters(app, folder));
-    QString error;
-    if (browserArgs.isEmpty()) {
-        error = "The command for file browser is not set";
-    } else {
-        QProcess browserProc;
-        browserProc.setProgram(browserArgs.takeFirst());
-        browserProc.setArguments(browserArgs);
-        const bool success = browserProc.startDetached();
-        error = QString::fromLocal8Bit(browserProc.readAllStandardError());
-        if (!success && error.isEmpty())
-            error = "Error while starting file browser";
-    }
-    if (!error.isEmpty())
-        //showGraphicalShellError(parent, app, error);
-    return error.isEmpty();
-    */
-    return false;
+    const QString folder = fileInfo.isDir() ? fileInfo.absoluteFilePath() : fileInfo.absolutePath();
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 #endif
 }
 
