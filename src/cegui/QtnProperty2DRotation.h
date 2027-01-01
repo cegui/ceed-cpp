@@ -24,6 +24,7 @@ protected:
 
     static float normalizeAngle(float angle)
     {
+        if (!std::isfinite(angle)) return 0.f;
         angle = std::fmodf(angle, 360.f);
         if (angle < 0.f) angle += 360.f;
         return angle;
@@ -31,8 +32,11 @@ protected:
 
     bool fromActualValue(ValueType actualValue, BaseValueTypeStore& baseValue) const override
     {
+        // Normalize before glm::angle so non-unit quaternions (|w| > 1) do not produce NaN
+        const float len = glm::length(actualValue);
+        const glm::quat unit = (len > 0.f && std::isfinite(len)) ? (actualValue / len) : glm::quat(1.f, 0.f, 0.f, 0.f);
         // TODO: support extracting a 2D angle from quaternion rotated not along Z
-        baseValue = normalizeAngle(glm::degrees(glm::angle(actualValue)));
+        baseValue = normalizeAngle(glm::degrees(glm::angle(unit)));
         return true;
     }
 
@@ -53,7 +57,10 @@ protected:
     {
         try
         {
-            return setValue(CEGUI::PropertyHelper<glm::quat>().fromString(CEGUIUtils::qStringToString(str)), reason);
+            const glm::quat q = CEGUI::PropertyHelper<glm::quat>().fromString(CEGUIUtils::qStringToString(str));
+            const float len = glm::length(q);
+            if (!(len > 0.f) || !std::isfinite(len)) return false;
+            return setValue(q / len, reason);
         }
         catch (...)
         {

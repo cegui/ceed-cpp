@@ -57,6 +57,8 @@ void EditorBase::enableFileMonitoring(bool enable)
 {
     if (enable)
     {
+        if (_filePath.isEmpty()) return;
+
         // Lazy initialization
         if (!fileMonitor)
         {
@@ -67,7 +69,7 @@ void EditorBase::enableFileMonitoring(bool enable)
 
         fileMonitor->addPath(_filePath);
     }
-    else if (fileMonitor)
+    else if (fileMonitor && !_filePath.isEmpty())
     {
         fileMonitor->removePath(_filePath);
     }
