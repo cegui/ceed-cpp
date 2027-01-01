@@ -20,10 +20,6 @@ ImageEntry::ImageEntry(QGraphicsItem* parent)
     setFlags(ItemIsMovable | ItemIsSelectable | ItemSendsGeometryChanges);
     setVisible(true);
 
-    // Reset to unreachable value
-    oldPosition.setX(-10000.0);
-    oldPosition.setY(-10000.0);
-
     label = new ImageLabel(this);
     offset = new ImageOffsetMark(this);
 }
@@ -297,7 +293,7 @@ QVariant ImageEntry::itemChange(GraphicsItemChange change, const QVariant& value
     }
     else if (change == ItemPositionChange && !_exactGeometry)
     {
-        if (potentialMove && oldPosition.x() < -9999.0) // FIXME: hack for 'not set' position
+        if (potentialMove && !oldPosition)
         {
             oldPosition = pos();
 
@@ -348,10 +344,7 @@ void ImageEntry::onPotentialMove(bool move)
 {
     potentialMove = move;
     if (!move) resized = false;
-
-    // Reset to unreachable value
-    oldPosition.setX(-10000.0);
-    oldPosition.setY(-10000.0);
+    oldPosition.reset();
 }
 
 // Creates and returns a pixmap containing what's in the underlying image in the rectangle

@@ -2,6 +2,7 @@
 #define IMAGEENTRY_H
 
 #include "src/ui/ResizableRectItem.h"
+#include <optional>
 
 // Represents the image of the imageset, can be drag moved, selected, resized, ...
 
@@ -47,7 +48,7 @@ public:
     int getNativeVertRes() const { return nativeVertRes; }
     void setProperty(const QString& name, const QVariant& value);
     QVariant getProperty(const QString& name);
-    QPointF getOldPos() const { return oldPosition; }
+    std::optional<QPointF> getOldPos() const { return oldPosition; }
     bool isHovered() const { return _isHovered; }
     bool isResized() const { return resized; }
 
@@ -76,7 +77,7 @@ protected:
 
     // Used for undo
     bool potentialMove = false;
-    QPointF oldPosition;
+    std::optional<QPointF> oldPosition;
     bool resized = false;
 
     QRect _cachedPreviewRect;

@@ -21,26 +21,19 @@ ImageOffsetMark::ImageOffsetMark(QGraphicsItem* parent)
     // bounding rectangle to be part of the image
     setShapeMode(BoundingRectShape);
     setVisible(false);
-
-    // Reset to unreachable value
-    oldPosition.setX(-10000.0);
-    oldPosition.setY(-10000.0);
 }
 
 void ImageOffsetMark::onPotentialMove(bool move)
 {
     potentialMove = move;
-
-    // Reset to unreachable value
-    oldPosition.setX(-10000.0);
-    oldPosition.setY(-10000.0);
+    oldPosition.reset();
 }
 
 QVariant ImageOffsetMark::itemChange(GraphicsItemChange change, const QVariant& value)
 {
     if (change == ItemPositionChange)
     {
-        if (potentialMove && oldPosition.x() < -9999.0) // FIXME: hack for 'not set' position
+        if (potentialMove && !oldPosition)
             oldPosition = pos();
 
         // Round the position to pixels

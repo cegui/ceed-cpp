@@ -630,18 +630,17 @@ void ImagesetVisualMode::mouseReleaseEvent(QMouseEvent* event)
 
     for (ImageEntry* imageEntry : imageEntries)
     {
-        auto oldPos = imageEntry->getOldPos();
-        if (oldPos.x() > -9999.0) // FIXME: hack for 'not set' position
+        if (auto oldPos = imageEntry->getOldPos())
         {
             // Show the label again if mouse is over because moving finished
             if (imageEntry->isHovered()) imageEntry->showLabel(true);
 
             // Only include that if the position really changed
-            if (oldPos != imageEntry->pos())
+            if (*oldPos != imageEntry->pos())
             {
                 ImagesetMoveCommand::Record rec;
                 rec.name = imageEntry->name();
-                rec.oldPos = oldPos;
+                rec.oldPos = *oldPos;
                 rec.newPos = imageEntry->pos();
                 move.push_back(std::move(rec));
             }
@@ -667,15 +666,14 @@ void ImagesetVisualMode::mouseReleaseEvent(QMouseEvent* event)
 
     for (ImageOffsetMark* imageOffset : imageOffsets)
     {
-        auto oldPos = imageOffset->getOldPos();
-        if (oldPos.x() > -9999.0) // FIXME: hack for 'not set' position
+        if (auto oldPos = imageOffset->getOldPos())
         {
             // Only include that if the position really changed
-            if (oldPos != imageOffset->pos())
+            if (*oldPos != imageOffset->pos())
             {
                 ImagesetOffsetMoveCommand::Record rec;
                 rec.name = static_cast<ImageEntry*>(imageOffset->parentItem())->name();
-                rec.oldPos = oldPos;
+                rec.oldPos = *oldPos;
                 rec.newPos = imageOffset->pos();
                 offsetMove.push_back(std::move(rec));
             }
@@ -707,8 +705,8 @@ bool ImagesetVisualMode::cancelDragging()
     {
         imageEntry->endResizing();
 
-        const QPointF oldPos = imageEntry->getOldPos();
-        const bool moved = (oldPos.x() > -9999.0);
+        const auto oldPos = imageEntry->getOldPos();
+        const bool moved = oldPos.has_value();
         const bool resized = imageEntry->isResized();
         imageEntry->onPotentialMove(false);
 
@@ -717,15 +715,15 @@ bool ImagesetVisualMode::cancelDragging()
             imageEntry->setGeometry(imageEntry->getResizeStartPos(), imageEntry->getResizeStartRect());
         }
         else if (moved)
-            imageEntry->setGeometry(oldPos, imageEntry->rect());
+            imageEntry->setGeometry(*oldPos, imageEntry->rect());
 
         auto offset = imageEntry->getOffsetMark();
-        const QPointF oldOffset = offset->getOldPos();
+        const auto oldOffset = offset->getOldPos();
         offset->onPotentialMove(false);
-        if (oldOffset.x() > -9999.0)
-            offset->setPos(oldOffset);
+        if (oldOffset)
+            offset->setPos(*oldOffset);
 
-        if (moved || resized || oldOffset.x() > -9999.0)
+        if (moved || resized || oldOffset)
         {
             imageEntry->updateDockWidget();
             canceled = true;
